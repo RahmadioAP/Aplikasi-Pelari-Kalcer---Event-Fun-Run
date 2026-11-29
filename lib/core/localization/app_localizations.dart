@@ -132,7 +132,6 @@ const _englishTranslations = <String, String>{
   'Sedang berlari': 'Running',
   'Dijeda': 'Paused',
   'Lari selesai': 'Run complete',
-  'Ketuk untuk melihat status dan kontrol': 'Tap to see status and controls',
   'Mulai lari untuk merekam waktu dan rute GPS.':
       'Start running to record time and your GPS route.',
   'Lari sedang direkam. Kamu bisa menjeda atau menyelesaikan sesi.':

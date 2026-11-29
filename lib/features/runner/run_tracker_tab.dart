@@ -696,16 +696,6 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
                     ],
                   ),
                 ),
-                _StatusPill(
-                  status: _status,
-                  label: _isStarting
-                      ? context.tr('Menyiapkan GPS…')
-                      : _statusText(context),
-                  actionHint: context.tr(
-                    'Ketuk untuk melihat status dan kontrol',
-                  ),
-                  onTap: _isStarting ? null : _showStatusPopup,
-                ),
               ],
             ),
             const SizedBox(height: 18),
@@ -1023,73 +1013,4 @@ class _MetricDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Container(height: 42, width: 1, color: AppColors.lineOf(context));
-}
-
-class _StatusPill extends StatelessWidget {
-  final _RunStatus status;
-  final String label;
-  final String actionHint;
-  final VoidCallback? onTap;
-
-  const _StatusPill({
-    required this.status,
-    required this.label,
-    required this.actionHint,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = switch (status) {
-      _RunStatus.running || _RunStatus.finished => AppColors.success,
-      _RunStatus.paused => AppColors.primary,
-      _RunStatus.ready => AppColors.mutedOf(context),
-    };
-    return Tooltip(
-      message: actionHint,
-      child: Semantics(
-        button: true,
-        enabled: onTap != null,
-        label: '$label. $actionHint',
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 3),
-                  Icon(Icons.expand_more_rounded, size: 18, color: color),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
