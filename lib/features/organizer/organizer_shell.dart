@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/load_cubit.dart';
 import '../../core/theme/app_theme.dart';
@@ -466,11 +469,34 @@ class _CreateEventPageState extends State<_CreateEventPage> {
     );
   }
 
+  Future<void> _pickCoverImage() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+    if (picked == null) return;
+    setState(() => _imageUrl = picked.path);
+  }
+
   Widget _coverPicker() {
     const covers = [
       'assets/images/fun_run/fun_run_01.jpg',
       'assets/images/fun_run/fun_run_02.jpg',
       'assets/images/fun_run/fun_run_03.jpg',
+      'assets/images/fun_run/fun_run_04.jpg',
+      'assets/images/fun_run/fun_run_05.jpg',
+      'assets/images/fun_run/fun_run_06.jpg',
+      'assets/images/fun_run/fun_run_07.jpg',
+      'assets/images/fun_run/fun_run_08.jpg',
+      'assets/images/fun_run/fun_run_09.jpg',
+      'assets/images/fun_run/fun_run_10.jpg',
+      'assets/images/fun_run/fun_run_11.jpg',
+      'assets/images/fun_run/fun_run_12.jpg',
+      'assets/images/fun_run/fun_run_13.jpg',
+      'assets/images/fun_run/fun_run_14.jpg',
+      'assets/images/fun_run/fun_run_15.jpg',
+      'assets/images/fun_run/fun_run_16.jpg',
+      'assets/images/fun_run/fun_run_17.jpg',
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -484,10 +510,71 @@ class _CreateEventPageState extends State<_CreateEventPage> {
           height: 84,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: covers.length,
+            itemCount: covers.length + 1,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, index) {
-              final cover = covers[index];
+              if (index == 0) {
+                final selected = !_imageUrl.startsWith('assets/');
+                return GestureDetector(
+                  onTap: _pickCoverImage,
+                  child: Container(
+                    width: 124,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected ? AppColors.primary : AppColors.line,
+                        width: selected ? 2 : 1,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (selected)
+                          Image.file(File(_imageUrl), fit: BoxFit.cover)
+                        else
+                          Container(
+                            color: AppColors.innerSurfaceOf(context),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.add_photo_alternate_outlined,
+                                  color: AppColors.muted,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Unggah gambar',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (selected)
+                          const Align(
+                            alignment: Alignment.topRight,
+                            child: Padding(
+                              padding: EdgeInsets.all(5),
+                              child: Icon(
+                                Icons.check_circle_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              final coverIndex = index - 1;
+              final cover = covers[coverIndex];
               final selected = _imageUrl == cover;
               return GestureDetector(
                 onTap: () => setState(() => _imageUrl = cover),
