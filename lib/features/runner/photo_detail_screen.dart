@@ -22,6 +22,54 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
   late bool _purchased = widget.photo.purchased;
   bool _busy = false;
 
+  Future<void> _hidePhoto() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(context.tr('Sembunyikan foto saya')),
+        content: Text(
+          context.tr(
+            'Foto ini akan disembunyikan dari hasil pencarian semua pelari. Permintaan ini tidak dapat dibatalkan dari aplikasi.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.tr('Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(context.tr('Sembunyikan')),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await context.read<PelariKalcerRepository>().reportPhoto(
+        userEmail: widget.user.email,
+        photoId: widget.photo.id,
+        reason: PhotoReportReasons.hideMe,
+      );
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showSnack(context, context.tr('Foto berhasil disembunyikan.'));
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        showSnack(context, errorMessage(e), error: true);
+      }
+    }
+  }
+
   Future<void> _buy() async {
     final p = widget.photo;
     final repo = context.read<PelariKalcerRepository>();
@@ -159,6 +207,64 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 20),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.innerSurfaceOf(context),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.lineOf(context)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.privacy_tip_outlined,
+                            size: 20,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              context.tr('Privasi foto'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        context.tr(
+                          'Jika Anda ada di foto ini dan tidak ingin dipublikasikan, sembunyikan foto dari pencarian pelari.',
+                        ),
+                        style: TextStyle(
+                          color: AppColors.mutedOf(context),
+                          height: 1.4,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _busy ? null : _hidePhoto,
+                          icon: const Icon(Icons.visibility_off_outlined),
+                          label: Text(context.tr('Sembunyikan foto saya')),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: BorderSide(color: AppColors.primary),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
                 if (_purchased)
                   Row(
                     children: [

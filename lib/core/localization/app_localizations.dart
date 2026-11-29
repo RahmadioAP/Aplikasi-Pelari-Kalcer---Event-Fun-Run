@@ -197,8 +197,16 @@ const _englishTranslations = <String, String>{
   'Foto berhasil dibeli. Watermark sudah dihapus.':
       'Photo purchased. The watermark has been removed.',
   'Privasi & laporan': 'Privacy & report',
+  'Privasi foto': 'Photo privacy',
+  'Sembunyikan foto saya': 'Hide my photo',
+  'Sembunyikan': 'Hide',
+  'Jika Anda ada di foto ini dan tidak ingin dipublikasikan, sembunyikan foto dari pencarian pelari.':
+      'If you are in this photo and do not want it published, hide the photo from runner searches.',
+  'Foto ini akan disembunyikan dari hasil pencarian semua pelari. Permintaan ini tidak dapat dibatalkan dari aplikasi.':
+      'This photo will be hidden from all runner search results. This request cannot be cancelled in the app.',
+  'Foto berhasil disembunyikan.': 'Photo hidden successfully.',
   'Kami menghormati privasi pelari. Permintaan sembunyikan akan langsung menghapus foto dari pencarian.':
-      'We respect runners’ privacy. A hide request immediately removes a photo from search.',
+      'We respect runners’ privacy. Photo hide requests are processed immediately and remove the photo from search.',
   'Terima kasih, laporanmu sudah kami terima.':
       'Thank you. Your report has been received.',
   'Beli foto': 'Buy photo',

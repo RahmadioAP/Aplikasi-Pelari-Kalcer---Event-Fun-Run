@@ -21,13 +21,13 @@ class RaceCategory {
   bool get soldOut => remaining <= 0;
 
   factory RaceCategory.fromJson(Map<String, dynamic> j) => RaceCategory(
-        id: j['id'].toString(),
-        name: j['name'] as String,
-        distanceKm: (j['distanceKm'] as num).toDouble(),
-        price: (j['price'] as num).toInt(),
-        quota: (j['quota'] as num).toInt(),
-        registered: (j['registered'] as num? ?? 0).toInt(),
-      );
+    id: j['id'].toString(),
+    name: j['name'] as String,
+    distanceKm: (j['distanceKm'] as num).toDouble(),
+    price: (j['price'] as num).toInt(),
+    quota: (j['quota'] as num).toInt(),
+    registered: (j['registered'] as num? ?? 0).toInt(),
+  );
 }
 
 class RunEvent {
@@ -66,21 +66,21 @@ class RunEvent {
       : categories.map((c) => c.price).reduce((a, b) => a < b ? a : b);
 
   factory RunEvent.fromJson(Map<String, dynamic> j) => RunEvent(
-        id: j['id'].toString(),
-        name: j['name'] as String,
-        description: j['description'] as String? ?? '',
-        imageUrl: j['imageUrl'] as String? ?? '',
-        date: DateTime.parse(j['date'] as String).toLocal(),
-        city: j['city'] as String? ?? '',
-        venue: j['venue'] as String? ?? '',
-        organizer: j['organizer'] as String? ?? '',
-        routeInfo: j['routeInfo'] as String? ?? '',
-        facilities: List<String>.from(j['facilities'] as List? ?? const []),
-        photoSpots: List<String>.from(j['photoSpots'] as List? ?? const []),
-        categories: (j['categories'] as List? ?? const [])
-            .map((e) => RaceCategory.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    id: j['id'].toString(),
+    name: j['name'] as String,
+    description: j['description'] as String? ?? '',
+    imageUrl: j['imageUrl'] as String? ?? '',
+    date: DateTime.parse(j['date'] as String).toLocal(),
+    city: j['city'] as String? ?? '',
+    venue: j['venue'] as String? ?? '',
+    organizer: j['organizer'] as String? ?? '',
+    routeInfo: j['routeInfo'] as String? ?? '',
+    facilities: List<String>.from(j['facilities'] as List? ?? const []),
+    photoSpots: List<String>.from(j['photoSpots'] as List? ?? const []),
+    categories: (j['categories'] as List? ?? const [])
+        .map((e) => RaceCategory.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class Registration {
@@ -119,22 +119,22 @@ class Registration {
   });
 
   factory Registration.fromJson(Map<String, dynamic> j) => Registration(
-        id: j['id'].toString(),
-        eventId: j['eventId'].toString(),
-        eventName: j['eventName'] as String,
-        eventDate: DateTime.parse(j['eventDate'] as String).toLocal(),
-        venue: j['venue'] as String? ?? '',
-        city: j['city'] as String? ?? '',
-        categoryName: j['categoryName'] as String,
-        bib: j['bib'].toString(),
-        runnerName: j['runnerName'] as String? ?? '',
-        runnerEmail: j['runnerEmail'] as String? ?? '',
-        jerseySize: j['jerseySize'] as String? ?? '-',
-        amount: (j['amount'] as num).toInt(),
-        paymentMethod: j['paymentMethod'] as String? ?? '-',
-        code: j['code'] as String,
-        createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
-      );
+    id: j['id'].toString(),
+    eventId: j['eventId'].toString(),
+    eventName: j['eventName'] as String,
+    eventDate: DateTime.parse(j['eventDate'] as String).toLocal(),
+    venue: j['venue'] as String? ?? '',
+    city: j['city'] as String? ?? '',
+    categoryName: j['categoryName'] as String,
+    bib: j['bib'].toString(),
+    runnerName: j['runnerName'] as String? ?? '',
+    runnerEmail: j['runnerEmail'] as String? ?? '',
+    jerseySize: j['jerseySize'] as String? ?? '-',
+    amount: (j['amount'] as num).toInt(),
+    paymentMethod: j['paymentMethod'] as String? ?? '-',
+    code: j['code'] as String,
+    createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
+  );
 }
 
 class EventPhoto {
@@ -144,7 +144,8 @@ class EventPhoto {
   final String spot; // titik lokasi pemotretan
   final String photographerEmail;
   final String photographerName;
-  final String imageUrl; // URL pratinjau (backend sebaiknya menyajikan versi kecil)
+  final String
+  imageUrl; // URL pratinjau (backend sebaiknya menyajikan versi kecil)
   final List<String> bibs; // nomor BIB yang terlihat di foto
   final int price;
   final DateTime takenAt;
@@ -168,7 +169,8 @@ class EventPhoto {
     this.purchased = false,
   });
 
-  EventPhoto copyWith({int? soldCount, bool? hidden, bool? purchased}) => EventPhoto(
+  EventPhoto copyWith({int? soldCount, bool? hidden, bool? purchased}) =>
+      EventPhoto(
         id: id,
         eventId: eventId,
         eventName: eventName,
@@ -185,20 +187,20 @@ class EventPhoto {
       );
 
   factory EventPhoto.fromJson(Map<String, dynamic> j) => EventPhoto(
-        id: j['id'].toString(),
-        eventId: j['eventId'].toString(),
-        eventName: j['eventName'] as String? ?? '',
-        spot: j['spot'] as String? ?? '',
-        photographerEmail: j['photographerEmail'] as String? ?? '',
-        photographerName: j['photographerName'] as String? ?? '',
-        imageUrl: j['imageUrl'] as String,
-        bibs: List<String>.from(j['bibs'] as List? ?? const []),
-        price: (j['price'] as num).toInt(),
-        takenAt: DateTime.parse(j['takenAt'] as String).toLocal(),
-        soldCount: (j['soldCount'] as num? ?? 0).toInt(),
-        hidden: j['hidden'] as bool? ?? false,
-        purchased: j['purchased'] as bool? ?? false,
-      );
+    id: j['id'].toString(),
+    eventId: j['eventId'].toString(),
+    eventName: j['eventName'] as String? ?? '',
+    spot: j['spot'] as String? ?? '',
+    photographerEmail: j['photographerEmail'] as String? ?? '',
+    photographerName: j['photographerName'] as String? ?? '',
+    imageUrl: j['imageUrl'] as String,
+    bibs: List<String>.from(j['bibs'] as List? ?? const []),
+    price: (j['price'] as num).toInt(),
+    takenAt: DateTime.parse(j['takenAt'] as String).toLocal(),
+    soldCount: (j['soldCount'] as num? ?? 0).toInt(),
+    hidden: j['hidden'] as bool? ?? false,
+    purchased: j['purchased'] as bool? ?? false,
+  );
 }
 
 class PhotoOrder {
@@ -217,12 +219,12 @@ class PhotoOrder {
   });
 
   factory PhotoOrder.fromJson(Map<String, dynamic> j) => PhotoOrder(
-        id: j['id'].toString(),
-        total: (j['total'] as num).toInt(),
-        photoCount: (j['photoCount'] as num).toInt(),
-        paymentMethod: j['paymentMethod'] as String? ?? '-',
-        createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
-      );
+    id: j['id'].toString(),
+    total: (j['total'] as num).toInt(),
+    photoCount: (j['photoCount'] as num).toInt(),
+    paymentMethod: j['paymentMethod'] as String? ?? '-',
+    createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
+  );
 }
 
 class PhotographerStats {
@@ -238,7 +240,8 @@ class PhotographerStats {
     required this.netRevenue,
   });
 
-  factory PhotographerStats.fromJson(Map<String, dynamic> j) => PhotographerStats(
+  factory PhotographerStats.fromJson(Map<String, dynamic> j) =>
+      PhotographerStats(
         totalPhotos: (j['totalPhotos'] as num).toInt(),
         totalSold: (j['totalSold'] as num).toInt(),
         grossRevenue: (j['grossRevenue'] as num).toInt(),
@@ -250,5 +253,5 @@ class PhotoReportReasons {
   static const hideMe = 'Saya ada di foto ini dan ingin foto disembunyikan';
   static const inappropriate = 'Foto tidak pantas / melanggar privasi';
   static const wrongBib = 'Nomor BIB salah / bukan saya';
-  static const all = [hideMe, inappropriate, wrongBib];
+  static const all = [inappropriate, wrongBib];
 }
