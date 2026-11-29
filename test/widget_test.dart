@@ -1,13 +1,25 @@
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/material.dart' show Image, Locale, MaterialApp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pelari_kalcer/core/localization/app_localizations.dart';
 import 'package:pelari_kalcer/core/utils/format.dart';
+import 'package:pelari_kalcer/core/widgets/widgets.dart';
 import 'package:pelari_kalcer/data/local/session_manager.dart';
 import 'package:pelari_kalcer/data/model/user_model.dart';
 import 'package:pelari_kalcer/data/repo/mock_pelari_kalcer_repository.dart';
 
 void main() {
+  testWidgets('bundled event cover assets load through NetImage', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: NetImage('assets/images/fun_run/fun_run_01.jpg')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('English localization handles placeholders and formatting', () {
     expect(
       translateAppString('Sisa {count} slot', 'en', {'count': 3}),
@@ -78,6 +90,18 @@ void main() {
       bib: '1001',
     );
     expect(photos, isNotEmpty);
+  });
+
+  test('mock: setiap event memakai gambar lari yang berbeda', () async {
+    final events = await MockPelariKalcerRepository().getEvents();
+    final imageUrls = events.map((event) => event.imageUrl).toSet();
+    final localAssets = events
+        .where((event) => event.imageUrl.startsWith('assets/images/fun_run/'))
+        .toList();
+
+    expect(events, hasLength(25));
+    expect(imageUrls, hasLength(events.length));
+    expect(localAssets, hasLength(17));
   });
 
   test('mock: pendaftaran memberi BIB dan mencegah duplikat', () async {

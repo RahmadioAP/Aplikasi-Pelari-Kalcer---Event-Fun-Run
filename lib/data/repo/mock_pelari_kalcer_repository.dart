@@ -216,33 +216,41 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
 
 // ------------------------------------------------------------------ seed data
 
-// Foto bertema lari dari Unsplash (statis, tidak butuh API key)
+// Sampul event: aset lokal unik diikuti foto lari unik dari Unsplash.
 const _eventImages = <String, String>{
-  'e1': 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=900&h=600&fit=crop', // sunrise run
-  'e2': 'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=900&h=600&fit=crop', // street run
-  'e3': 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=900&h=600&fit=crop', // morning run
-  'e4': 'https://images.unsplash.com/photo-1593079831268-3381b0db4a77?w=900&h=600&fit=crop', // colorful run
-  'e5': 'https://images.unsplash.com/photo-1502224562085-639556652f33?w=900&h=600&fit=crop', // night run
-  'e6': 'https://images.unsplash.com/photo-1507034589631-9433cc6bc453?w=900&h=600&fit=crop', // beach run
-  'e7': 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=900&h=600&fit=crop', // fun run crowd
-  'e8': 'https://images.unsplash.com/photo-1530549387789-4c1017266635?w=900&h=600&fit=crop', // city marathon
-  'e9': 'https://images.unsplash.com/photo-1551632811-561732d1e306?w=900&h=600&fit=crop', // trail nature run
-  'e10': 'https://images.unsplash.com/photo-1594882645126-14020914d58d?w=900&h=600&fit=crop', // 10k city run
-  'e11': 'https://images.unsplash.com/photo-1486218119243-13301543a212?w=900&h=600&fit=crop', // highland run
-  'e12': 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=900&h=600&fit=crop', // morning sprint
-  'e13': 'https://images.unsplash.com/photo-1509833903111-9cb142f644e4?w=900&h=600&fit=crop', // coastal run
-  'e14': 'https://images.unsplash.com/photo-1483721310020-03333e577078?w=900&h=600&fit=crop', // urban park run
-  'e15': 'https://images.unsplash.com/photo-1538874810-ab726f1caf84?w=900&h=600&fit=crop', // bridge city run
-  'e16': 'https://images.unsplash.com/photo-1519311965067-36d3e5f33d39?w=900&h=600&fit=crop', // sunset bay run
-  'e17': 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=900&h=600&fit=crop', // track & coastal marathon
-  'e18': 'https://images.unsplash.com/photo-1565728744382-61accd4aa148?w=900&h=600&fit=crop', // mountain cool run
-  'e19': 'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=900&h=600&fit=crop', // seafront run
-  'e20': 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=900&h=600&fit=crop', // equator sunrise run
-  'e21': 'https://images.unsplash.com/photo-1507034589631-9433cc6bc453?w=900&h=600&fit=crop', // beach breeze run
-  'e22': 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=900&h=600&fit=crop', // bridge half marathon
-  'e23': 'https://images.unsplash.com/photo-1502224562085-639556652f33?w=900&h=600&fit=crop', // river twilight run
-  'e24': 'https://images.unsplash.com/photo-1593079831268-3381b0db4a77?w=900&h=600&fit=crop', // heritage fun run
-  'e25': 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=900&h=600&fit=crop', // lake marathon crowd
+  'e1': 'assets/images/fun_run/fun_run_01.jpg',
+  'e2': 'assets/images/fun_run/fun_run_02.jpg',
+  'e3': 'assets/images/fun_run/fun_run_03.jpg',
+  'e4': 'assets/images/fun_run/fun_run_04.jpg',
+  'e5': 'assets/images/fun_run/fun_run_05.jpg',
+  'e6': 'assets/images/fun_run/fun_run_06.jpg',
+  'e7': 'assets/images/fun_run/fun_run_07.jpg',
+  'e8': 'assets/images/fun_run/fun_run_08.jpg',
+  'e9': 'assets/images/fun_run/fun_run_09.jpg',
+  'e10': 'assets/images/fun_run/fun_run_10.jpg',
+  'e11': 'assets/images/fun_run/fun_run_11.jpg',
+  'e12': 'assets/images/fun_run/fun_run_12.jpg',
+  'e13': 'assets/images/fun_run/fun_run_13.jpg',
+  'e14': 'assets/images/fun_run/fun_run_14.jpg',
+  'e15': 'assets/images/fun_run/fun_run_15.jpg',
+  'e16': 'assets/images/fun_run/fun_run_16.jpg',
+  'e17': 'assets/images/fun_run/fun_run_17.jpg',
+  'e18':
+      'https://images.unsplash.com/photo-1777788613992-5f2655a97e72?w=900&h=600&fit=crop',
+  'e19':
+      'https://images.unsplash.com/photo-1727094141271-9bea5bc8c757?w=900&h=600&fit=crop',
+  'e20':
+      'https://images.unsplash.com/photo-1781029103015-bd978c26df57?w=900&h=600&fit=crop',
+  'e21':
+      'https://images.unsplash.com/photo-1758683658297-d7c2512dcb0a?w=900&h=600&fit=crop',
+  'e22':
+      'https://images.unsplash.com/photo-1759674861540-afed9f86f94a?w=900&h=600&fit=crop',
+  'e23':
+      'https://images.unsplash.com/photo-1758506971986-b0d0edebd8d5?w=900&h=600&fit=crop',
+  'e24':
+      'https://images.unsplash.com/photo-1759674804375-3d0c038a0a6a?w=900&h=600&fit=crop',
+  'e25':
+      'https://images.unsplash.com/photo-1594882645126-14020914d58d?w=900&h=600&fit=crop',
 };
 
 // Foto pelari untuk galeri event (12 foto unik, dipakai bergantian)
@@ -258,7 +266,7 @@ const _photoImages = <int, String>{
   8: 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=900&h=600&fit=crop',
   9: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=900&h=600&fit=crop',
   10: 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=900&h=600&fit=crop',
-  11: 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=900&h=600&fit=crop',
+  11: 'https://images.unsplash.com/photo-1530549387789-4c1017266635?w=900&h=600&fit=crop',
 };
 
 String _pic(String seed) => 'https://picsum.photos/seed/run-$seed/900/600';

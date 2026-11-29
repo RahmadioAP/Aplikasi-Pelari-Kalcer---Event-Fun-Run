@@ -47,7 +47,7 @@ class PelariKalcerLogo extends StatelessWidget {
   }
 }
 
-/// Menampilkan gambar dari URL (http) atau path file lokal.
+/// Menampilkan gambar dari URL, aset aplikasi, atau path file lokal.
 class NetImage extends StatelessWidget {
   final String url;
   final BoxFit fit;
@@ -70,6 +70,15 @@ class NetImage extends StatelessWidget {
       alignment: Alignment.center,
       child: Icon(Icons.image_outlined, color: AppColors.mutedOf(context)),
     );
+    if (url.startsWith('assets/')) {
+      return Image.asset(
+        url,
+        fit: fit,
+        width: width,
+        height: height,
+        errorBuilder: (_, __, ___) => placeholder,
+      );
+    }
     if (!url.startsWith('http')) {
       return Image.file(
         File(url),
