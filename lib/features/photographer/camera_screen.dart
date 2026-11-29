@@ -1,14 +1,13 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:camera/camera.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../core/asset_urls.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -27,15 +26,15 @@ class _CameraScreenState extends State<CameraScreen>
   List<CameraDescription> _cameras = [];
   CameraController? _ctrl;
   Future<void> _controllerDisposal = Future<void>.value();
-  static const _deviceChannel = MethodChannel('com.pelariKalcer/device');
   int _camIndex = 0;
-  bool _isAndroidEmulator = false;
-  File? _demoPhotoFile;
 
   _CamState _state = _CamState.requestingPermission;
   String _errorMsg = '';
   bool _takingPhoto = false;
   FlashMode _flash = FlashMode.auto;
+  int _initializationAttempt = 0;
+  bool _isBootstrapping = false;
+  bool _isInitializingCamera = false;
 
   final List<File> _captured = [];
 
@@ -69,22 +68,20 @@ class _CameraScreenState extends State<CameraScreen>
 
   // ── Permission → Camera init ───────────────────────────────────────────
   Future<void> _bootstrap() async {
-    if (!mounted) return;
+    if (!mounted || _isBootstrapping) return;
+    _isBootstrapping = true;
     setState(() => _state = _CamState.requestingPermission);
-
-    if (Platform.isAndroid) {
-      _isAndroidEmulator =
-          await _deviceChannel.invokeMethod<bool>('isAndroidEmulator') ?? false;
-    }
-
-    if (!mounted) return;
 
     // 1. Minta izin kamera
     final status = await Permission.camera.request();
 
-    if (!mounted) return;
+    if (!mounted) {
+      _isBootstrapping = false;
+      return;
+    }
 
     if (status.isPermanentlyDenied) {
+      _isBootstrapping = false;
       setState(() {
         _state = _CamState.permissionDeniedPermanently;
         _errorMsg =
@@ -94,6 +91,7 @@ class _CameraScreenState extends State<CameraScreen>
     }
 
     if (!status.isGranted) {
+      _isBootstrapping = false;
       setState(() {
         _state = _CamState.permissionDenied;
         _errorMsg = 'Izin kamera diperlukan untuk menggunakan fitur ini.';
@@ -102,11 +100,13 @@ class _CameraScreenState extends State<CameraScreen>
     }
 
     // 2. Dapatkan daftar kamera
-    await _initCamera(index: _camIndex);
+    await _initCamera();
+    _isBootstrapping = false;
   }
 
-  Future<void> _initCamera({int index = 0}) async {
-    if (!mounted) return;
+  Future<void> _initCamera() async {
+    if (!mounted || _isInitializingCamera) return;
+    _isInitializingCamera = true;
     setState(() => _state = _CamState.initializing);
 
     try {
@@ -119,12 +119,21 @@ class _CameraScreenState extends State<CameraScreen>
       _cameras = await availableCameras();
 
       if (_cameras.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _state = _CamState.error;
-            _errorMsg = 'Tidak ada kamera yang tersedia pada perangkat ini.';
-          });
-        }
+        await _retryCameraInitialization(
+          'Tidak ada kamera yang tersedia pada perangkat ini.',
+        );
+        _isInitializingCamera = false;
+        return;
+      }
+
+      final frontCameraIndex = _cameras.indexWhere(
+        (camera) => camera.lensDirection == CameraLensDirection.front,
+      );
+      if (frontCameraIndex == -1) {
+        await _retryCameraInitialization(
+          'Kamera depan tidak tersedia pada perangkat ini.',
+        );
+        _isInitializingCamera = false;
         return;
       }
 
@@ -132,8 +141,7 @@ class _CameraScreenState extends State<CameraScreen>
       await _ctrl?.dispose();
       _ctrl = null;
 
-      _camIndex = index.clamp(0, _cameras.length - 1);
-      _demoPhotoFile = null;
+      _camIndex = frontCameraIndex;
 
       final ctrl = CameraController(
         _cameras[_camIndex],
@@ -151,49 +159,38 @@ class _CameraScreenState extends State<CameraScreen>
         // Flash tidak didukung perangkat, abaikan
       }
 
-      if (_isFunRunDemo) {
-        _demoPhotoFile = await _downloadDemoPhoto();
-      }
-
       if (mounted) setState(() => _state = _CamState.ready);
+      _initializationAttempt = 0;
+      _isInitializingCamera = false;
     } on CameraException catch (e) {
-      if (mounted) {
-        setState(() {
-          _state = _CamState.error;
-          _errorMsg = _friendlyCameraError(e);
-        });
-      }
+      _isInitializingCamera = false;
+      await _retryCameraInitialization(_friendlyCameraError(e));
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _state = _CamState.error;
-          _errorMsg = context.tr('Gagal membuka kamera: {error}', {'error': e});
-        });
-      }
+      if (!mounted) return;
+      _isInitializingCamera = false;
+      await _retryCameraInitialization(
+        context.tr('Gagal membuka kamera: {error}', {'error': e}),
+      );
     }
   }
 
-  bool get _isFunRunDemo =>
-      _isAndroidEmulator &&
-      _cameras.isNotEmpty &&
-      _cameras[_camIndex].lensDirection == CameraLensDirection.back;
+  Future<void> _retryCameraInitialization(String errorMessage) async {
+    if (!mounted) return;
 
-  Future<File> _downloadDemoPhoto() async {
-    final response = await Dio().get<List<int>>(
-      funRunDemoImageUrl,
-      options: Options(responseType: ResponseType.bytes),
-    );
-    final bytes = response.data;
-    if (response.statusCode != 200 || bytes == null || bytes.isEmpty) {
-      throw StateError(
-        'Gambar demo Fun Run gagal dimuat (HTTP ${response.statusCode}).',
+    if (_initializationAttempt < 8) {
+      _initializationAttempt++;
+      await Future<void>.delayed(
+        Duration(milliseconds: 300 * _initializationAttempt),
       );
+      if (mounted) await _initCamera();
+      return;
     }
 
-    final dir = await getTemporaryDirectory();
-    final file = File(p.join(dir.path, 'kalcerun_fun_run_demo.jpg'));
-    await file.writeAsBytes(bytes, flush: true);
-    return file;
+    _initializationAttempt = 0;
+    setState(() {
+      _state = _CamState.error;
+      _errorMsg = errorMessage;
+    });
   }
 
   String _friendlyCameraError(CameraException e) {
@@ -221,17 +218,8 @@ class _CameraScreenState extends State<CameraScreen>
     setState(() => _takingPhoto = true);
 
     try {
-      late final File sourceFile;
-      if (_isFunRunDemo) {
-        final demoFile = _demoPhotoFile;
-        if (demoFile == null || !await demoFile.exists()) {
-          throw StateError('Foto demo Fun Run belum siap.');
-        }
-        sourceFile = demoFile;
-      } else {
-        final xfile = await ctrl.takePicture();
-        sourceFile = File(xfile.path);
-      }
+      final xfile = await ctrl.takePicture();
+      final sourceFile = File(xfile.path);
 
       // Simpan ke direktori dokumen aplikasi (permanen)
       final dir = await getApplicationDocumentsDirectory();
@@ -281,14 +269,6 @@ class _CameraScreenState extends State<CameraScreen>
         );
       }
     }
-  }
-
-  Future<void> _flipCamera() async {
-    if (_cameras.length < 2) return;
-    HapticFeedback.selectionClick();
-    await _ctrl?.dispose();
-    _ctrl = null;
-    await _initCamera(index: (_camIndex + 1) % _cameras.length);
   }
 
   void _cycleFlash() {
@@ -443,9 +423,9 @@ class _CameraScreenState extends State<CameraScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
-                  Icons.error_outline_rounded,
+                  Icons.no_photography_outlined,
                   size: 64,
-                  color: Colors.red,
+                  color: Colors.white54,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -478,9 +458,7 @@ class _CameraScreenState extends State<CameraScreen>
   Widget _buildCamera() {
     final size = MediaQuery.of(context).size;
     final ctrl = _ctrl!;
-    final preview = _isFunRunDemo
-        ? Image.file(_demoPhotoFile!, fit: BoxFit.cover)
-        : _CameraPreviewFit(controller: ctrl);
+    final preview = _CameraPreviewFit(controller: ctrl);
 
     return SizedBox.expand(
       child: Stack(
@@ -519,17 +497,6 @@ class _CameraScreenState extends State<CameraScreen>
                       ],
                     ),
                   ),
-                  if (_cameras.length > 1) ...[
-                    const SizedBox(width: 10),
-                    _CircleBtn(
-                      onTap: _flipCamera,
-                      child: const Icon(
-                        Icons.flip_camera_ios_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
