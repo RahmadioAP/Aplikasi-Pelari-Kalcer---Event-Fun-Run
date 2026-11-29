@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/load_cubit.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/format.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/model/models.dart';
 import '../../data/model/user_model.dart';
@@ -799,40 +798,6 @@ class _EventCardState extends State<_EventCard> {
                           ),
                         ),
                       ),
-                    // Distance chips row — bottom overlay
-                    Positioned(
-                      bottom: 10,
-                      left: 10,
-                      child: Row(
-                        children: [
-                          for (final c in event.categories.take(4))
-                            Padding(
-                              padding: const EdgeInsets.only(right: 5),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.38),
-                                  ),
-                                ),
-                                child: Text(
-                                  jarak(c.distanceKm),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
 
