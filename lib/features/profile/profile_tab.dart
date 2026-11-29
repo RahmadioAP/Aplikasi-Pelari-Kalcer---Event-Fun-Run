@@ -855,8 +855,10 @@ class _SimpleProfileHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
+                    Flexible(
+                      fit: FlexFit.loose,
                       child: Text(
                         user.name,
                         maxLines: 1,
@@ -869,11 +871,13 @@ class _SimpleProfileHeader extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 4),
                     SizedBox(
-                      width: 28,
-                      height: 28,
+                      width: 32,
+                      height: 32,
                       child: IconButton(
                         padding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
                         tooltip: context.tr('Edit nama'),
                         onPressed: onEditName,
                         icon: Icon(Icons.edit_rounded, size: 16, color: muted),
