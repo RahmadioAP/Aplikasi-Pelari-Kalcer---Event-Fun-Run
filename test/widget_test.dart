@@ -1,0 +1,85 @@
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pelari_kalcer/core/localization/app_localizations.dart';
+import 'package:pelari_kalcer/core/utils/format.dart';
+import 'package:pelari_kalcer/data/model/user_model.dart';
+import 'package:pelari_kalcer/data/repo/mock_pelari_kalcer_repository.dart';
+
+void main() {
+  test('English localization handles placeholders and formatting', () {
+    expect(
+      translateAppString('Sisa {count} slot', 'en', {'count': 3}),
+      '3 spots left',
+    );
+    expect(rupiah(125000, languageCode: 'en'), 'IDR 125,000');
+    expect(
+      tanggalPendek(DateTime(2026, 1, 6), languageCode: 'en'),
+      '6 Jan 2026',
+    );
+  });
+
+  test('selected app language persists and loads', () async {
+    SharedPreferences.setMockInitialValues({});
+    final controller = AppLocaleController.instance;
+    controller.value = const Locale('id');
+
+    await controller.setLocale(const Locale('en'));
+    var preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('pelari_kalcer_locale'), 'en');
+
+    controller.value = const Locale('id');
+    await controller.load();
+    expect(controller.value, const Locale('en'));
+
+    await controller.setLocale(const Locale('id'));
+  });
+
+  test('rupiah memformat dengan titik ribuan', () {
+    expect(rupiah(125000), 'Rp125.000');
+    expect(rupiah(0), 'Gratis');
+  });
+
+  test('inisial nama', () {
+    const u = SessionUser(email: 'a@b.c', name: 'Raka Pratama', role: 'runner');
+    expect(u.initials, 'RP');
+  });
+
+  test('mock: foto BIB 1001 ditemukan di event lampau', () async {
+    final repo = MockPelariKalcerRepository();
+    final events = await repo.getEvents();
+    final past = events.firstWhere((e) => e.isPast);
+    final photos = await repo.searchPhotos(
+      userEmail: 'x@y.z',
+      eventId: past.id,
+      bib: '1001',
+    );
+    expect(photos, isNotEmpty);
+  });
+
+  test('mock: pendaftaran memberi BIB dan mencegah duplikat', () async {
+    final repo = MockPelariKalcerRepository();
+    final event = (await repo.getEvents()).firstWhere((e) => !e.isPast);
+    final cat = event.categories.first;
+    final reg = await repo.registerForEvent(
+      userEmail: 'x@y.z',
+      userName: 'X',
+      event: event,
+      category: cat,
+      jerseySize: 'M',
+      paymentMethod: 'QRIS',
+    );
+    expect(reg.bib, isNotEmpty);
+    expect(
+      () => repo.registerForEvent(
+        userEmail: 'x@y.z',
+        userName: 'X',
+        event: event,
+        category: cat,
+        jerseySize: 'M',
+        paymentMethod: 'QRIS',
+      ),
+      throwsException,
+    );
+  });
+}

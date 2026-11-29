@@ -1,0 +1,1053 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../core/load_cubit.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/format.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/model/models.dart';
+import '../../data/model/user_model.dart';
+import 'event_detail_screen.dart';
+import 'runner_cubits.dart';
+
+// ─── Distance filter chips ───────────────────────────────────────────────────
+const _kDistanceFilters = <(String, int?)>[
+  ('Semua', null),
+  ('3K', 3),
+  ('5K', 5),
+  ('10K', 10),
+  ('21K', 21),
+  ('42K', 42),
+];
+
+// ─── Quick city chips ───────────────────────────────────────────────────────
+const _kQuickCities = <String>[
+  'Jakarta',
+  'Surabaya',
+  'Bandung',
+  'Yogyakarta',
+  'Bogor',
+  'Cirebon',
+  'Semarang',
+  'Solo',
+  'Malang',
+  'Batu',
+  'Denpasar',
+  'Lombok',
+  'Medan',
+  'Padang',
+  'Batam',
+  'Palembang',
+  'Pontianak',
+  'Balikpapan',
+  'Samarinda',
+  'Makassar',
+  'Manado',
+  'Jayapura',
+];
+
+class EventsTab extends StatefulWidget {
+  final SessionUser user;
+  const EventsTab({super.key, required this.user});
+
+  @override
+  State<EventsTab> createState() => _EventsTabState();
+}
+
+class _EventsTabState extends State<EventsTab>
+    with SingleTickerProviderStateMixin {
+  Timer? _debounce;
+  late final AnimationController _headerAnim;
+  final TextEditingController _searchCtrl = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  bool _searchFocused = false;
+  String? _selectedCity;
+
+  @override
+  void initState() {
+    super.initState();
+    _headerAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 480),
+    )..forward();
+    _searchFocus.addListener(() {
+      if (mounted) {
+        setState(() => _searchFocused = _searchFocus.hasFocus);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _headerAnim.dispose();
+    _searchCtrl.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  void _onSearch(String q) {
+    setState(() {
+      _selectedCity = _kQuickCities.contains(q.trim()) ? q.trim() : null;
+    });
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) context.read<EventsCubit>().setQuery(q);
+    });
+  }
+
+  void _selectCity(String city) {
+    HapticFeedback.selectionClick();
+    _debounce?.cancel();
+    final next = _selectedCity == city ? null : city;
+    setState(() {
+      _selectedCity = next;
+      _searchCtrl.text = next ?? '';
+      _searchCtrl.selection = TextSelection.fromPosition(
+        TextPosition(offset: _searchCtrl.text.length),
+      );
+    });
+    context.read<EventsCubit>().setQuery(next ?? '');
+  }
+
+  void _clearSearch() {
+    HapticFeedback.lightImpact();
+    _debounce?.cancel();
+    setState(() {
+      _selectedCity = null;
+      _searchCtrl.clear();
+    });
+    context.read<EventsCubit>().setQuery('');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<EventsCubit>();
+    final surface = AppColors.surfaceOf(context);
+    final line = AppColors.lineOf(context);
+    final ink = AppColors.inkOf(context);
+    final muted = AppColors.mutedOf(context);
+
+    return SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Header ────────────────────────────────────────────────────────
+          FadeTransition(
+            opacity: CurvedAnimation(
+              parent: _headerAnim,
+              curve: const Interval(0, 0.6, curve: Curves.easeOut),
+            ),
+            child: SlideTransition(
+              position:
+                  Tween<Offset>(
+                    begin: const Offset(0, -0.04),
+                    end: Offset.zero,
+                  ).animate(
+                    CurvedAnimation(
+                      parent: _headerAnim,
+                      curve: const Interval(0, 0.6, curve: Curves.easeOutCubic),
+                    ),
+                  ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Top row: logo
+                    const PelariKalcerLogo(size: 28),
+                    const SizedBox(height: 14),
+                    // Interactive Hero Title + Quick City Shortcut
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    context.tr('Mau '),
+                                    style: TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w900,
+                                      color: ink,
+                                      height: 1.15,
+                                      letterSpacing: -0.4,
+                                    ),
+                                  ),
+                                  ShaderMask(
+                                    shaderCallback: (bounds) =>
+                                        const LinearGradient(
+                                          colors: [
+                                            Color(0xFFFF7A45),
+                                            AppColors.primary,
+                                          ],
+                                        ).createShader(bounds),
+                                    child: const Text(
+                                      'Fun Run',
+                                      style: TextStyle(
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.white,
+                                        height: 1.15,
+                                        letterSpacing: -0.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                context.tr('kemana minggu ini?'),
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w900,
+                                  color: ink,
+                                  height: 1.15,
+                                  letterSpacing: -0.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_selectedCity != null ||
+                            _searchCtrl.text.isNotEmpty)
+                          GestureDetector(
+                            onTap: _clearSearch,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.refresh_rounded,
+                                    size: 14,
+                                    color: AppColors.primary,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    context.tr('Reset'),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Interactive Quick City Selector
+                    SizedBox(
+                      height: 32,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (final city in _kQuickCities)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: _CityChip(
+                                city: city,
+                                selected: _selectedCity == city,
+                                onTap: () => _selectCity(city),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Interactive Search Field with Focus Glow & Clear Button
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      decoration: BoxDecoration(
+                        color: surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: _searchFocused ? AppColors.primary : line,
+                          width: _searchFocused ? 1.5 : 1,
+                        ),
+                        boxShadow: _searchFocused
+                            ? [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.16,
+                                  ),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
+                            : (AppColors.isDark(context)
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.04,
+                                        ),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]),
+                      ),
+                      child: TextField(
+                        controller: _searchCtrl,
+                        focusNode: _searchFocus,
+                        onChanged: _onSearch,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: context.tr('Cari event, kota, lokasi...'),
+                          hintStyle: TextStyle(
+                            color: muted,
+                            fontWeight: FontWeight.w400,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: _searchFocused ? AppColors.primary : muted,
+                            size: 22,
+                          ),
+                          suffixIcon: _searchCtrl.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                    color: muted,
+                                  ),
+                                )
+                              : null,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // ── Distance Filter Chips ─────────────────────────────────────────
+          FadeTransition(
+            opacity: CurvedAnimation(
+              parent: _headerAnim,
+              curve: const Interval(0.2, 0.75, curve: Curves.easeOut),
+            ),
+            child: SizedBox(
+              height: 38,
+              child: BlocBuilder<EventsCubit, Load<List<RunEvent>>>(
+                builder: (context, _) {
+                  return ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    children: [
+                      for (final o in _kDistanceFilters)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: _FilterPill(
+                            label: context.tr(o.$1),
+                            selected: cubit.distance == o.$2,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              cubit.setDistance(o.$2);
+                            },
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          // ── Event List ────────────────────────────────────────────────────
+          Expanded(
+            child: BlocBuilder<EventsCubit, Load<List<RunEvent>>>(
+              builder: (context, s) => loadView<List<RunEvent>>(
+                s,
+                onRetry: cubit.load,
+                isEmpty: (d) => d.isEmpty,
+                emptyText:
+                    'Event tidak ditemukan.\nCoba kata kunci atau jarak lain.',
+                emptyIcon: Icons.search_off_rounded,
+                builder: (events) {
+                  // Split upcoming vs past
+                  final upcoming = events.where((e) => !e.isPast).toList();
+                  final past = events.where((e) => e.isPast).toList();
+
+                  return RefreshIndicator(
+                    color: AppColors.primary,
+                    onRefresh: cubit.load,
+                    child: CustomScrollView(
+                      slivers: [
+                        if (upcoming.isNotEmpty) ...[
+                          _SectionHeader(
+                            label: context.tr('Event Mendatang'),
+                            count: upcoming.length,
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (_, i) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 14),
+                                  child: _EventCard(
+                                    event: upcoming[i],
+                                    onTap: () => _openDetail(
+                                      context,
+                                      upcoming[i],
+                                      cubit,
+                                    ),
+                                  ),
+                                ),
+                                childCount: upcoming.length,
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (past.isNotEmpty) ...[
+                          _SectionHeader(
+                            label: context.tr('Event Selesai'),
+                            count: past.length,
+                            muted: true,
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (_, i) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 14),
+                                  child: _EventCard(
+                                    event: past[i],
+                                    onTap: () =>
+                                        _openDetail(context, past[i], cubit),
+                                    dim: true,
+                                  ),
+                                ),
+                                childCount: past.length,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openDetail(BuildContext context, RunEvent event, EventsCubit cubit) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EventDetailScreen(
+          event: event,
+          user: widget.user,
+          onRegistered: () {
+            context.read<TicketsCubit>().load();
+            cubit.load();
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Section Header ───────────────────────────────────────────────────────────
+class _SectionHeader extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool muted;
+
+  const _SectionHeader({
+    required this.label,
+    required this.count,
+    this.muted = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = AppColors.inkOf(context);
+    final mutedColor = AppColors.mutedOf(context);
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+        child: Row(
+          children: [
+            Text(
+              context.tr(label),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: muted ? mutedColor : ink,
+                letterSpacing: -0.1,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: muted
+                    ? mutedColor.withValues(alpha: 0.12)
+                    : AppColors.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: muted ? mutedColor : AppColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Filter Pill ──────────────────────────────────────────────────────────────
+class _FilterPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = AppColors.surfaceOf(context);
+    final line = AppColors.lineOf(context);
+    final ink = AppColors.inkOf(context);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: selected
+              ? const LinearGradient(
+                  colors: [Color(0xFFFF7A45), AppColors.primary],
+                )
+              : null,
+          color: selected ? null : surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? AppColors.primary : line,
+            width: selected ? 0 : 1,
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.28),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          context.tr(label),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Event Card ───────────────────────────────────────────────────────────────
+class _EventCard extends StatefulWidget {
+  final RunEvent event;
+  final VoidCallback onTap;
+  final bool dim;
+
+  const _EventCard({
+    required this.event,
+    required this.onTap,
+    this.dim = false,
+  });
+
+  @override
+  State<_EventCard> createState() => _EventCardState();
+}
+
+class _EventCardState extends State<_EventCard> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final event = widget.event;
+    final surface = AppColors.surfaceOf(context);
+    final line = AppColors.lineOf(context);
+    final ink = AppColors.inkOf(context);
+    final muted = AppColors.mutedOf(context);
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        HapticFeedback.selectionClick();
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: Opacity(
+          opacity: widget.dim ? 0.72 : 1.0,
+          child: Container(
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: line),
+              boxShadow: AppColors.isDark(context)
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Image with layered overlays
+                Stack(
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 16 / 7.5,
+                      child: NetImage(event.imageUrl),
+                    ),
+                    // Gradient scrim for bottom text readability
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withValues(alpha: 0.55),
+                            ],
+                            stops: const [0.45, 1.0],
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Date badge — top left
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.14),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.calendar_today_rounded,
+                              size: 11,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              context.shortDate(event.date),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Status badge — top right
+                    if (event.isPast)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.photo_library_outlined,
+                                size: 12,
+                                color: Colors.white,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                context.tr('Foto tersedia'),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.35,
+                                ),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.flash_on_rounded,
+                                size: 12,
+                                color: Colors.white,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                context.tr('Pendaftaran dibuka'),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    // Distance chips row — bottom overlay
+                    Positioned(
+                      bottom: 10,
+                      left: 10,
+                      child: Row(
+                        children: [
+                          for (final c in event.categories.take(4))
+                            Padding(
+                              padding: const EdgeInsets.only(right: 5),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.38),
+                                  ),
+                                ),
+                                child: Text(
+                                  jarak(c.distanceKm),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                // ── Card Body ───────────────────────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        event.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                          color: ink,
+                          height: 1.2,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.place_outlined, size: 15, color: muted),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '${event.venue}, ${event.city}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: muted,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.groups_2_outlined,
+                                  size: 15,
+                                  color: muted,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  event.organizer,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: muted,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (!event.isPast) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.10,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                context.tr('mulai {price}', {
+                                  'price': context.money(event.startingPrice),
+                                }),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // ── Tap-to-register CTA for upcoming events ─────────────────
+                if (!event.isPast)
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: line)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.directions_run_rounded,
+                            size: 15,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            context.tr('Lihat detail & daftar sekarang'),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const Spacer(),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 13,
+                            color: AppColors.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CityChip extends StatefulWidget {
+  final String city;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _CityChip({
+    required this.city,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  State<_CityChip> createState() => _CityChipState();
+}
+
+class _CityChipState extends State<_CityChip> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = AppColors.surfaceOf(context);
+    final line = AppColors.lineOf(context);
+    final muted = AppColors.mutedOf(context);
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.93 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOutCubic,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+            color: widget.selected
+                ? AppColors.primary.withValues(alpha: 0.14)
+                : surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: widget.selected ? AppColors.primary : line,
+              width: widget.selected ? 1.3 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.location_on_rounded,
+                size: 13,
+                color: widget.selected ? AppColors.primary : muted,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                widget.city,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: widget.selected
+                      ? FontWeight.w700
+                      : FontWeight.w600,
+                  color: widget.selected ? AppColors.primary : muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

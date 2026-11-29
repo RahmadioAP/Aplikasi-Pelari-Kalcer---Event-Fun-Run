@@ -1,0 +1,58 @@
+# Kontrak REST API Pelari Kalcer
+
+Aplikasi memakai `RemotePelari KalcerRepository` bila dijalankan dengan:
+
+```
+flutter run --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=https://api.domainmu.com/v1
+```
+
+Semua respons JSON boleh dibungkus `{ "data": ... }` atau langsung objek/array.
+Endpoint yang butuh identitas pengguna menerima header `X-User-Email`
+(sementara; ganti ke `Authorization: Bearer <JWT>` di `ApiClient.create(token: ...)`).
+Error: kembalikan status 4xx/5xx dengan body `{ "message": "teks untuk pengguna" }`.
+
+| Method | Path | Keterangan |
+|---|---|---|
+| GET | `/events?q=&distance=` | Daftar event |
+| POST | `/registrations` | Body: `eventId, categoryId, runnerName, jerseySize, paymentMethod` → Registration |
+| GET | `/registrations/me` | Tiket milik pengguna |
+| GET | `/photos?eventId=&bib=&spot=` | Cari foto (tanpa foto `hidden`; sertakan `purchased` per pengguna) |
+| POST | `/orders` | Body: `photoIds[], paymentMethod` → PhotoOrder |
+| GET | `/orders/me/photos` | Foto yang sudah dibeli (URL tanpa watermark) |
+| POST | `/photos/{id}/report` | Body: `reason` (lihat `PhotoReportReasons`) |
+| POST | `/photos` | multipart: `eventId, spot, bibs("1001,1007"), price, photographerName, file` |
+| GET | `/photographers/me/photos` | Foto milik fotografer |
+| GET | `/photographers/me/stats` | `totalPhotos, totalSold, grossRevenue, netRevenue` |
+
+## Bentuk objek
+
+**Event**
+```json
+{
+  "id": "e1", "name": "Surabaya Sunrise Fun Run", "description": "...",
+  "imageUrl": "https://...", "date": "2026-12-20T05:00:00+07:00",
+  "city": "Surabaya", "venue": "Taman Bungkul", "organizer": "...",
+  "routeInfo": "...", "facilities": ["Jersey", "Medali"],
+  "photoSpots": ["Start", "KM 1", "Finish Line"],
+  "categories": [
+    { "id": "e1-5k", "name": "5K Fun Run", "distanceKm": 5, "price": 125000, "quota": 800, "registered": 530 }
+  ]
+}
+```
+
+**Registration**
+`id, eventId, eventName, eventDate, venue, city, categoryName, bib, runnerName, runnerEmail, jerseySize, amount, paymentMethod, code, createdAt`
+
+**Photo**
+`id, eventId, eventName, spot, photographerEmail, photographerName, imageUrl, bibs[], price, takenAt, soldCount, hidden, purchased`
+
+**PhotoOrder**
+`id, total, photoCount, paymentMethod, createdAt`
+
+## Catatan untuk backend
+
+- `imageUrl` pada hasil pencarian sebaiknya versi kecil **berwatermark** yang dibuat server.
+  Versi asli hanya dikembalikan lewat `/orders/me/photos` setelah pembayaran terverifikasi.
+- Pembayaran di aplikasi masih simulasi (`showPaymentSheet`). Untuk produksi, buat transaksi
+  di server (mis. Midtrans/Xendit) dan tandai pesanan lunas lewat webhook.
+- Laporan `PhotoReportReasons.hideMe` sebaiknya langsung menyembunyikan foto dari pencarian.
