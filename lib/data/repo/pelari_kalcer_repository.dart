@@ -6,6 +6,12 @@ import '../model/models.dart';
 abstract class PelariKalcerRepository {
   Future<List<RunEvent>> getEvents({String query = '', int? distanceKm});
 
+  Future<RunEvent> createEvent({
+    required String organizerEmail,
+    required String organizerName,
+    required RunEvent event,
+  });
+
   Future<Registration> registerForEvent({
     required String userEmail,
     required String userName,

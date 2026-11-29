@@ -3,7 +3,7 @@ class UserModel {
   final String fullName;
   final String email;
   final String passwordHash;
-  final String role; // 'runner' | 'photographer'
+  final String role; // 'runner' | 'photographer' | 'organizer'
   final String? profileImagePath;
 
   const UserModel({
@@ -37,6 +37,7 @@ class UserModel {
 class UserRole {
   static const runner = 'runner';
   static const photographer = 'photographer';
+  static const organizer = 'organizer';
 }
 
 /// Pengguna yang sedang login (disimpan di sesi).
@@ -54,6 +55,7 @@ class SessionUser {
   });
 
   bool get isPhotographer => role == UserRole.photographer;
+  bool get isOrganizer => role == UserRole.organizer;
 
   String get initials {
     final parts = name

@@ -1,0 +1,395 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../core/load_cubit.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/interactive_nav_bar.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/model/models.dart';
+import '../../data/model/user_model.dart';
+import '../../data/repo/pelari_kalcer_repository.dart';
+import '../profile/profile_tab.dart';
+
+class OrganizerShell extends StatefulWidget {
+  final SessionUser user;
+  const OrganizerShell({super.key, required this.user});
+
+  @override
+  State<OrganizerShell> createState() => _OrganizerShellState();
+}
+
+class _OrganizerShellState extends State<OrganizerShell> {
+  int _index = 0;
+  late SessionUser _user;
+  late Future<List<RunEvent>> _events;
+
+  @override
+  void initState() {
+    super.initState();
+    _user = widget.user;
+    _events = _loadEvents();
+  }
+
+  Future<List<RunEvent>> _loadEvents() {
+    final repo = context.read<PelariKalcerRepository>();
+    return repo.getEvents().then(
+      (events) =>
+          events.where((event) => event.organizer == widget.user.name).toList(),
+    );
+  }
+
+  void _refresh() {
+    setState(() => _events = _loadEvents());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _index,
+        children: [
+          _OrganizerDashboard(
+            user: _user,
+            events: _events,
+            onRefresh: _refresh,
+          ),
+          _CreateEventPage(
+            user: _user,
+            onCreated: () {
+              _refresh();
+              setState(() => _index = 0);
+            },
+          ),
+          ProfileTab(
+            user: _user,
+            onProfileUpdated: (user) => setState(() => _user = user),
+          ),
+        ],
+      ),
+      bottomNavigationBar: InteractiveNavBar(
+        currentIndex: _index,
+        onTap: (value) => setState(() => _index = value),
+        items: const [
+          InteractiveNavItem(
+            icon: Icons.dashboard_outlined,
+            activeIcon: Icons.dashboard_rounded,
+            label: 'Dashboard',
+          ),
+          InteractiveNavItem(
+            icon: Icons.add_circle_outline_rounded,
+            activeIcon: Icons.add_circle_rounded,
+            label: 'Buat Event',
+          ),
+          InteractiveNavItem(
+            icon: Icons.person_outline_rounded,
+            activeIcon: Icons.person_rounded,
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrganizerDashboard extends StatelessWidget {
+  final SessionUser user;
+  final Future<List<RunEvent>> events;
+  final VoidCallback onRefresh;
+
+  const _OrganizerDashboard({
+    required this.user,
+    required this.events,
+    required this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: () async => onRefresh(),
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const PelariKalcerLogo(size: 28),
+            const SizedBox(height: 16),
+            Text(
+              'Halo, ${user.name.split(' ').first}',
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Penyelenggara',
+              style: TextStyle(color: AppColors.mutedOf(context)),
+            ),
+            const SizedBox(height: 20),
+            FutureBuilder<List<RunEvent>>(
+              future: events,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(40),
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
+                final data = snapshot.data ?? [];
+                if (data.isEmpty) {
+                  return MessageView(
+                    icon: Icons.event_outlined,
+                    text: 'Belum ada event.\nBuat event pertama Anda.',
+                  );
+                }
+                return Column(
+                  children: data
+                      .map(
+                        (event) => Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceOf(context),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: AppColors.lineOf(context),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.event_rounded,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      event.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${event.city} • ${event.venue}',
+                                      style: TextStyle(
+                                        color: AppColors.mutedOf(context),
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CreateEventPage extends StatefulWidget {
+  final SessionUser user;
+  final VoidCallback onCreated;
+  const _CreateEventPage({required this.user, required this.onCreated});
+
+  @override
+  State<_CreateEventPage> createState() => _CreateEventPageState();
+}
+
+class _CreateEventPageState extends State<_CreateEventPage> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _description = TextEditingController();
+  final _city = TextEditingController();
+  final _venue = TextEditingController();
+  final _route = TextEditingController();
+  final _distance = TextEditingController(text: '5');
+  final _price = TextEditingController(text: '150000');
+  final _quota = TextEditingController(text: '500');
+  DateTime _date = DateTime.now().add(const Duration(days: 30));
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    _city.dispose();
+    _venue.dispose();
+    _route.dispose();
+    _distance.dispose();
+    _price.dispose();
+    _quota.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final value = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 730)),
+    );
+    if (value != null) setState(() => _date = value);
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+
+    final distance = double.tryParse(
+      _distance.text.trim().replaceAll(',', '.'),
+    );
+    final price = int.tryParse(_price.text.trim());
+    final quota = int.tryParse(_quota.text.trim());
+    if (distance == null || distance <= 0) {
+      showSnack(context, 'Jarak event harus lebih dari 0 km.', error: true);
+      return;
+    }
+    if (price == null || price < 0) {
+      showSnack(context, 'Harga pendaftaran tidak valid.', error: true);
+      return;
+    }
+    if (quota == null || quota <= 0) {
+      showSnack(context, 'Kuota peserta harus lebih dari 0.', error: true);
+      return;
+    }
+    final today = DateTime.now();
+    final selectedDate = DateTime(_date.year, _date.month, _date.day);
+    final todayDate = DateTime(today.year, today.month, today.day);
+    if (selectedDate.isBefore(todayDate)) {
+      showSnack(context, 'Tanggal event tidak boleh sudah lewat.', error: true);
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final event = RunEvent(
+        id: '',
+        name: _name.text.trim(),
+        description: _description.text.trim(),
+        imageUrl: 'assets/images/fun_run/fun_run_01.jpg',
+        date: _date,
+        city: _city.text.trim(),
+        venue: _venue.text.trim(),
+        organizer: widget.user.name,
+        routeInfo: _route.text.trim(),
+        facilities: const ['Medis', 'Nomor BIB', 'Foto dokumentasi'],
+        photoSpots: const ['Start', 'Rute', 'Finish'],
+        categories: [
+          RaceCategory(
+            id: 'category-1',
+            name: '${_distance.text.trim()}K',
+            distanceKm: distance,
+            price: price,
+            quota: quota,
+          ),
+        ],
+      );
+      await context.read<PelariKalcerRepository>().createEvent(
+        organizerEmail: widget.user.email,
+        organizerName: widget.user.name,
+        event: event,
+      );
+      if (!mounted) return;
+      showSnack(context, 'Event berhasil dibuat dan tampil untuk pelari.');
+      widget.onCreated();
+      _name.clear();
+      _description.clear();
+      _city.clear();
+      _venue.clear();
+      _route.clear();
+      _distance.text = '5';
+      _price.text = '150000';
+      _quota.text = '500';
+      setState(() {
+        _date = DateTime.now().add(const Duration(days: 30));
+      });
+    } catch (e) {
+      if (mounted) showSnack(context, errorMessage(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text(
+              'Buat Event Baru',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 16),
+            _field(_name, 'Nama event'),
+            _field(_description, 'Deskripsi', maxLines: 3),
+            _field(_city, 'Kota'),
+            _field(_venue, 'Lokasi / venue'),
+            _field(_route, 'Informasi rute', maxLines: 3),
+            OutlinedButton.icon(
+              onPressed: _pickDate,
+              icon: const Icon(Icons.calendar_today_rounded),
+              label: Text(
+                '${_date.day.toString().padLeft(2, '0')}-${_date.month.toString().padLeft(2, '0')}-${_date.year}',
+              ),
+            ),
+            const SizedBox(height: 12),
+            _field(_distance, 'Jarak (km)', number: true),
+            _field(_price, 'Harga pendaftaran', number: true),
+            _field(_quota, 'Kuota peserta', number: true),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              label: 'Publikasikan Event',
+              loading: _busy,
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    int maxLines = 1,
+    bool number = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controller,
+        maxLines: maxLines,
+        keyboardType: number ? TextInputType.number : TextInputType.text,
+        decoration: InputDecoration(labelText: label),
+        validator: (value) {
+          if (value == null || value.trim().isEmpty) {
+            return '$label wajib diisi';
+          }
+          if (number &&
+              label == 'Jarak (km)' &&
+              double.tryParse(value.trim().replaceAll(',', '.')) == null) {
+            return '$label harus berupa angka';
+          }
+          if (number &&
+              label != 'Jarak (km)' &&
+              int.tryParse(value.trim()) == null) {
+            return '$label harus berupa angka';
+          }
+          return null;
+        },
+      ),
+    );
+  }
+}

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pelari_kalcer/core/utils/format.dart';
 import 'package:pelari_kalcer/core/widgets/widgets.dart';
 import 'package:pelari_kalcer/data/local/session_manager.dart';
+import 'package:pelari_kalcer/data/model/models.dart';
 import 'package:pelari_kalcer/data/model/user_model.dart';
 import 'package:pelari_kalcer/data/repo/mock_pelari_kalcer_repository.dart';
 
@@ -128,5 +129,39 @@ void main() {
       ),
       throwsException,
     );
+  });
+
+  test('mock: penyelenggara membuat event yang tampil untuk pelari', () async {
+    final repo = MockPelariKalcerRepository();
+    final event = await repo.createEvent(
+      organizerEmail: 'organizer@example.com',
+      organizerName: 'Organizer Test',
+      event: RunEvent(
+        id: '',
+        name: 'Kalcer Organizer Run',
+        description: 'Event baru',
+        imageUrl: 'assets/images/fun_run/fun_run_01.jpg',
+        date: DateTime.now().add(const Duration(days: 30)),
+        city: 'Jakarta',
+        venue: 'GBK',
+        organizer: 'Organizer Test',
+        routeInfo: '5K',
+        facilities: const ['Medis', 'Nomor BIB'],
+        photoSpots: const ['Start', 'Finish'],
+        categories: [
+          RaceCategory(
+            id: 'category-1',
+            name: '5K',
+            distanceKm: 5,
+            price: 150000,
+            quota: 500,
+          ),
+        ],
+      ),
+    );
+
+    final events = await repo.getEvents();
+    expect(event.name, 'Kalcer Organizer Run');
+    expect(events.any((e) => e.id == event.id), isTrue);
   });
 }

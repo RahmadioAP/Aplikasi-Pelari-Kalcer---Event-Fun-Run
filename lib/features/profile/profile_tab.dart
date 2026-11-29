@@ -213,7 +213,11 @@ class _ProfileTabState extends State<ProfileTab>
     HapticFeedback.selectionClick();
     final user = _profileUser;
     final memberCode =
-        'PK-${user.isPhotographer ? 'FG' : 'RN'}-${user.email.hashCode.abs().toString().padLeft(6, '0').substring(0, 6)}';
+        'PK-${user.isOrganizer
+            ? 'ORG'
+            : user.isPhotographer
+            ? 'FG'
+            : 'RN'}-${user.email.hashCode.abs().toString().padLeft(6, '0').substring(0, 6)}';
 
     showModalBottomSheet<void>(
       context: context,
@@ -270,7 +274,9 @@ class _ProfileTabState extends State<ProfileTab>
                         children: [
                           Text(
                             context.tr(
-                              user.isPhotographer
+                              user.isOrganizer
+                                  ? 'PENYELENGGARA'
+                                  : user.isPhotographer
                                   ? 'FOTOGRAFER'
                                   : 'PELARI KALCER',
                             ),
@@ -431,6 +437,21 @@ class _ProfileTabState extends State<ProfileTab>
   }
 
   Widget _buildUnifiedStatsBar(SessionUser user) {
+    if (user.isOrganizer) {
+      return _UnifiedStatsBar(
+        items: [
+          _StatBarItem(value: '—', label: 'Event', onTap: () {}),
+          _StatBarItem(value: '—', label: 'Peserta', onTap: () {}),
+          _StatBarItem(
+            value: '—',
+            label: 'Pendapatan',
+            accent: AppColors.success,
+            onTap: () {},
+          ),
+        ],
+      );
+    }
+
     if (user.isPhotographer) {
       final photoCubit = _maybeWatch<PhotographerCubit>(context);
       final dash = photoCubit?.state.data;
@@ -937,7 +958,11 @@ class _SimpleProfileHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      user.isPhotographer ? 'Fotografer' : 'Pelari',
+                      user.isOrganizer
+                          ? 'Penyelenggara'
+                          : user.isPhotographer
+                          ? 'Fotografer'
+                          : 'Pelari',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,

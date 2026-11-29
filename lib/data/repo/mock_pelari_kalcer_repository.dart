@@ -42,6 +42,31 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
   }
 
   @override
+  Future<RunEvent> createEvent({
+    required String organizerEmail,
+    required String organizerName,
+    required RunEvent event,
+  }) async {
+    await _delay();
+    final created = RunEvent(
+      id: _id('event'),
+      name: event.name,
+      description: event.description,
+      imageUrl: event.imageUrl,
+      date: event.date,
+      city: event.city,
+      venue: event.venue,
+      organizer: organizerName,
+      routeInfo: event.routeInfo,
+      facilities: event.facilities,
+      photoSpots: event.photoSpots,
+      categories: event.categories,
+    );
+    _events.insert(0, created);
+    return created;
+  }
+
+  @override
   Future<Registration> registerForEvent({
     required String userEmail,
     required String userName,

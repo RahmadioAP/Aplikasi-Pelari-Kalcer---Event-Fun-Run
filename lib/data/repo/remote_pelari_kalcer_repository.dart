@@ -12,6 +12,41 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
   final Dio _dio;
   RemotePelariKalcerRepository(this._dio);
 
+  @override
+  Future<RunEvent> createEvent({
+    required String organizerEmail,
+    required String organizerName,
+    required RunEvent event,
+  }) async {
+    final r = await _dio.post(
+      '/events',
+      data: {
+        'name': event.name,
+        'description': event.description,
+        'imageUrl': event.imageUrl,
+        'date': event.date.toIso8601String(),
+        'city': event.city,
+        'venue': event.venue,
+        'organizer': organizerName,
+        'routeInfo': event.routeInfo,
+        'facilities': event.facilities,
+        'photoSpots': event.photoSpots,
+        'categories': event.categories
+            .map(
+              (c) => {
+                'name': c.name,
+                'distanceKm': c.distanceKm,
+                'price': c.price,
+                'quota': c.quota,
+              },
+            )
+            .toList(),
+      },
+      options: _as(organizerEmail),
+    );
+    return RunEvent.fromJson(_obj(r.data));
+  }
+
   Options _as(String email) => Options(headers: {'X-User-Email': email});
 
   List<Map<String, dynamic>> _list(dynamic data) {

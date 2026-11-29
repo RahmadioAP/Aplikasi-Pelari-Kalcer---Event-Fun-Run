@@ -171,6 +171,8 @@ const _englishTranslations = <String, String>{
   'Lihat detail & daftar sekarang': 'View details & register',
   'Lokasi': 'Location',
   'Penyelenggara': 'Organizer',
+  'PENYELENGGARA': 'ORGANIZER',
+  'Buat & kelola event': 'Create & manage events',
   'Start {time} WIB': 'Starts at {time} WIB',
   'Daftar Sekarang': 'Register now',
   'Ketuk untuk detail': 'Tap for details',

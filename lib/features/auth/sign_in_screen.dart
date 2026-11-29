@@ -7,6 +7,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/repo/auth_repository.dart';
 import '../app_routes.dart';
 import 'auth_cubit.dart';
+import 'sign_up_screen.dart';
 
 class SignInScreen extends StatelessWidget {
   const SignInScreen({super.key});
@@ -306,8 +307,13 @@ class _SignInViewState extends State<_SignInView>
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(16),
-                      onTap: () =>
-                          Navigator.pushNamed(context, AppRoutes.signUp),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SignUpScreen(),
+                          ),
+                        );
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 18,
