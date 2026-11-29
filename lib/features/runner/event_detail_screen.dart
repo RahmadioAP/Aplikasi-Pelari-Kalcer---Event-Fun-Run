@@ -37,168 +37,187 @@ class EventDetailScreen extends StatelessWidget {
             pinned: true,
             backgroundColor: isDark ? AppColors.darkBg : Colors.white,
             surfaceTintColor: Colors.transparent,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+            ),
             leading: Padding(
               padding: const EdgeInsets.all(8),
               child: _CircleBack(isDark: isDark),
             ),
             flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  NetImage(event.imageUrl),
-                  // gradient scrim for readability
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.65),
-                        ],
-                        stops: const [0.4, 1.0],
-                      ),
-                    ),
-                  ),
-                  // Status badge
-                  Positioned(
-                    top: 16,
-                    right: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 5,
-                      ),
+              background: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(32),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    NetImage(event.imageUrl),
+                    // gradient scrim for readability
+                    DecoratedBox(
                       decoration: BoxDecoration(
-                        color: event.isPast
-                            ? Colors.black.withValues(alpha: 0.65)
-                            : AppColors.primary,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: event.isPast
-                            ? null
-                            : [
-                                BoxShadow(
-                                  color: AppColors.primary.withValues(
-                                    alpha: 0.4,
-                                  ),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                      ),
-                      child: Text(
-                        context.tr(
-                          event.isPast ? 'Foto tersedia' : 'Pendaftaran dibuka',
-                        ),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.65),
+                          ],
+                          stops: const [0.4, 1.0],
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    // Status badge
+                    Positioned(
+                      top: 16,
+                      right: 16,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: event.isPast
+                              ? Colors.black.withValues(alpha: 0.65)
+                              : AppColors.primary,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: event.isPast
+                              ? null
+                              : [
+                                  BoxShadow(
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.4,
+                                    ),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                        ),
+                        child: Text(
+                          context.tr(
+                            event.isPast
+                                ? 'Foto tersedia'
+                                : 'Pendaftaran dibuka',
+                          ),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
 
           // ── Content ──────────────────────────────────────────────────────
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Event Name
-                  Text(
-                    event.name,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      color: ink,
-                      letterSpacing: -0.4,
-                      height: 1.1,
+            child: Transform.translate(
+              offset: const Offset(0, -24),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(32),
+                  ),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 44, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Event Name
+                    Text(
+                      event.name,
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: ink,
+                        letterSpacing: -0.4,
+                        height: 1.1,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-                  // Info pills row
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _InfoPill(
-                        icon: Icons.calendar_today_rounded,
-                        label: context.fullDate(event.date),
-                      ),
-                      _InfoPill(
-                        icon: Icons.schedule_rounded,
-                        label: context.tr('Start {time} WIB', {
-                          'time': jam(event.date),
-                        }),
-                      ),
-                      _InfoPill(icon: Icons.place_rounded, label: event.city),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Location card
-                  _DetailCard(
-                    children: [
-                      _DetailRow(
-                        icon: Icons.place_outlined,
-                        title: context.tr('Lokasi'),
-                        body: '${event.venue}, ${event.city}',
-                      ),
-                      Divider(height: 1, color: line),
-                      _DetailRow(
-                        icon: Icons.groups_outlined,
-                        title: context.tr('Penyelenggara'),
-                        body: event.organizer,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-
-                  // About
-                  _SectionLabel(context.tr('Tentang Event')),
-                  const SizedBox(height: 8),
-                  Text(
-                    event.description,
-                    style: TextStyle(color: ink, height: 1.6, fontSize: 14),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Categories
-                  _SectionLabel(context.tr('Kategori & Harga')),
-                  const SizedBox(height: 10),
-                  ...event.categories.map(
-                    (c) => _CategoryRow(
-                      category: c,
-                      surface: surface,
-                      line: line,
-                      ink: ink,
-                      muted: muted,
+                    // Info pills row
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _InfoPill(
+                          icon: Icons.calendar_today_rounded,
+                          label: context.fullDate(event.date),
+                        ),
+                        _InfoPill(
+                          icon: Icons.schedule_rounded,
+                          label: context.tr('Start {time} WIB', {
+                            'time': jam(event.date),
+                          }),
+                        ),
+                        _InfoPill(icon: Icons.place_rounded, label: event.city),
+                      ],
                     ),
-                  ),
+                    const SizedBox(height: 20),
 
-                  const SizedBox(height: 20),
+                    // Location card
+                    _DetailCard(
+                      children: [
+                        _DetailRow(
+                          icon: Icons.place_outlined,
+                          title: context.tr('Lokasi'),
+                          body: '${event.venue}, ${event.city}',
+                        ),
+                        Divider(height: 1, color: line),
+                        _DetailRow(
+                          icon: Icons.groups_outlined,
+                          title: context.tr('Penyelenggara'),
+                          body: event.organizer,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
 
-                  // Route
-                  _SectionLabel(context.tr('Rute')),
-                  const SizedBox(height: 8),
-                  Text(
-                    event.routeInfo,
-                    style: TextStyle(color: ink, height: 1.6, fontSize: 14),
-                  ),
-                  const SizedBox(height: 20),
+                    // About
+                    _SectionLabel(context.tr('Tentang Event')),
+                    const SizedBox(height: 8),
+                    Text(
+                      event.description,
+                      style: TextStyle(color: ink, height: 1.6, fontSize: 14),
+                    ),
+                    const SizedBox(height: 20),
 
-                  // Facilities
-                  _InteractiveFacilitiesSection(facilities: event.facilities),
+                    // Categories
+                    _SectionLabel(context.tr('Kategori & Harga')),
+                    const SizedBox(height: 10),
+                    ...event.categories.map(
+                      (c) => _CategoryRow(
+                        category: c,
+                        surface: surface,
+                        line: line,
+                        ink: ink,
+                        muted: muted,
+                      ),
+                    ),
 
-                  const SizedBox(height: 100),
-                ],
+                    const SizedBox(height: 20),
+
+                    // Route
+                    _SectionLabel(context.tr('Rute')),
+                    const SizedBox(height: 8),
+                    Text(
+                      event.routeInfo,
+                      style: TextStyle(color: ink, height: 1.6, fontSize: 14),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Facilities
+                    _InteractiveFacilitiesSection(facilities: event.facilities),
+
+                    const SizedBox(height: 100),
+                  ],
+                ),
               ),
             ),
           ),
