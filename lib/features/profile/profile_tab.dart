@@ -933,7 +933,7 @@ class _SimpleProfileHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      user.isPhotographer ? 'Mode Fotografer' : 'Mode Pelari',
+                      user.isPhotographer ? 'Fotografer' : 'Pelari',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,

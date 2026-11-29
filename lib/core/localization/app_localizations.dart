@@ -326,8 +326,6 @@ const _englishTranslations = <String, String>{
   'Foto Pelari Kalcer Fun Run': 'Pelari Kalcer Fun Run photos',
   'Disembunyikan': 'Hidden',
   '{count} terjual': '{count} sold',
-  'Mode Fotografer': 'Photographer mode',
-  'Mode Pelari': 'Runner mode',
   'Email disalin!': 'Email copied!',
   'Pendaftaran dibuka': 'Registration open',
   'Pendapatan Kotor': 'Gross earnings',
