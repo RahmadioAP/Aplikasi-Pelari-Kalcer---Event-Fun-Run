@@ -351,7 +351,7 @@ class _DashboardTabState extends State<DashboardTab>
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          context.tr('Halo, {name}! 📸', {
+                          context.tr('Halo, {name}!', {
                             'name': widget.user.name.split(' ').first,
                           }),
                           style: TextStyle(

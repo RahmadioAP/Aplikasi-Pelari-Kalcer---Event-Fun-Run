@@ -336,7 +336,7 @@ const _englishTranslations = <String, String>{
   'Terbaru': 'Newest',
   'Terlaris': 'Best-selling',
   'Rp •••••••': 'IDR •••••••',
-  'Halo, {name}! 📸': 'Hello, {name}! 📸',
+  'Halo, {name}!': 'Hello, {name}!',
   'Belum ada foto.\nBuka tab Upload untuk menambahkan foto event pertamamu.':
       'No photos yet.\nOpen the Upload tab to add your first event photos.',
   'Tidak ada foto pada filter ini.': 'No photos match this filter.',
