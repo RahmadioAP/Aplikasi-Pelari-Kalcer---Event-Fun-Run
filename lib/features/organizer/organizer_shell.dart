@@ -212,10 +212,15 @@ class _CreateEventPageState extends State<_CreateEventPage> {
   final _city = TextEditingController();
   final _venue = TextEditingController();
   final _route = TextEditingController();
+  final _categoryName = TextEditingController(text: 'Fun Run');
   final _distance = TextEditingController(text: '5');
   final _price = TextEditingController(text: '150000');
   final _quota = TextEditingController(text: '500');
+  final _photoSpots = TextEditingController(text: 'Start, Rute, Finish');
   DateTime _date = DateTime.now().add(const Duration(days: 30));
+  TimeOfDay _startTime = const TimeOfDay(hour: 6, minute: 0);
+  String _imageUrl = 'assets/images/fun_run/fun_run_01.jpg';
+  final Set<String> _facilities = {'Medis', 'Nomor BIB', 'Foto dokumentasi'};
   bool _busy = false;
 
   @override
@@ -225,9 +230,11 @@ class _CreateEventPageState extends State<_CreateEventPage> {
     _city.dispose();
     _venue.dispose();
     _route.dispose();
+    _categoryName.dispose();
     _distance.dispose();
     _price.dispose();
     _quota.dispose();
+    _photoSpots.dispose();
     super.dispose();
   }
 
@@ -238,7 +245,36 @@ class _CreateEventPageState extends State<_CreateEventPage> {
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 730)),
     );
-    if (value != null) setState(() => _date = value);
+    if (value != null) {
+      setState(() {
+        _date = DateTime(
+          value.year,
+          value.month,
+          value.day,
+          _startTime.hour,
+          _startTime.minute,
+        );
+      });
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final value = await showTimePicker(
+      context: context,
+      initialTime: _startTime,
+    );
+    if (value != null) {
+      setState(() {
+        _startTime = value;
+        _date = DateTime(
+          _date.year,
+          _date.month,
+          _date.day,
+          value.hour,
+          value.minute,
+        );
+      });
+    }
   }
 
   Future<void> _submit() async {
@@ -261,6 +297,16 @@ class _CreateEventPageState extends State<_CreateEventPage> {
       showSnack(context, 'Kuota peserta harus lebih dari 0.', error: true);
       return;
     }
+    final photoSpots = _photoSpots.text
+        .split(',')
+        .map((spot) => spot.trim())
+        .where((spot) => spot.isNotEmpty)
+        .toSet()
+        .toList();
+    if (photoSpots.isEmpty) {
+      showSnack(context, 'Minimal satu titik foto harus diisi.', error: true);
+      return;
+    }
     final today = DateTime.now();
     final selectedDate = DateTime(_date.year, _date.month, _date.day);
     final todayDate = DateTime(today.year, today.month, today.day);
@@ -275,18 +321,20 @@ class _CreateEventPageState extends State<_CreateEventPage> {
         id: '',
         name: _name.text.trim(),
         description: _description.text.trim(),
-        imageUrl: 'assets/images/fun_run/fun_run_01.jpg',
+        imageUrl: _imageUrl,
         date: _date,
         city: _city.text.trim(),
         venue: _venue.text.trim(),
         organizer: widget.user.name,
         routeInfo: _route.text.trim(),
-        facilities: const ['Medis', 'Nomor BIB', 'Foto dokumentasi'],
-        photoSpots: const ['Start', 'Rute', 'Finish'],
+        facilities: _facilities.toList(),
+        photoSpots: photoSpots,
         categories: [
           RaceCategory(
             id: 'category-1',
-            name: '${_distance.text.trim()}K',
+            name: _categoryName.text.trim().isEmpty
+                ? '${_distance.text.trim()}K'
+                : _categoryName.text.trim(),
             distanceKm: distance,
             price: price,
             quota: quota,
@@ -306,11 +354,18 @@ class _CreateEventPageState extends State<_CreateEventPage> {
       _city.clear();
       _venue.clear();
       _route.clear();
+      _categoryName.text = 'Fun Run';
       _distance.text = '5';
       _price.text = '150000';
       _quota.text = '500';
+      _photoSpots.text = 'Start, Rute, Finish';
       setState(() {
         _date = DateTime.now().add(const Duration(days: 30));
+        _startTime = const TimeOfDay(hour: 6, minute: 0);
+        _imageUrl = 'assets/images/fun_run/fun_run_01.jpg';
+        _facilities
+          ..clear()
+          ..addAll(const ['Medis', 'Nomor BIB', 'Foto dokumentasi']);
       });
     } catch (e) {
       if (mounted) showSnack(context, errorMessage(e), error: true);
@@ -337,14 +392,65 @@ class _CreateEventPageState extends State<_CreateEventPage> {
             _field(_city, 'Kota'),
             _field(_venue, 'Lokasi / venue'),
             _field(_route, 'Informasi rute', maxLines: 3),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.calendar_today_rounded),
-              label: Text(
-                '${_date.day.toString().padLeft(2, '0')}-${_date.month.toString().padLeft(2, '0')}-${_date.year}',
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.calendar_today_rounded),
+                    label: Text(
+                      '${_date.day.toString().padLeft(2, '0')}-${_date.month.toString().padLeft(2, '0')}-${_date.year}',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _pickTime,
+                    icon: const Icon(Icons.schedule_rounded),
+                    label: Text(
+                      '${_startTime.hour.toString().padLeft(2, '0')}:${_startTime.minute.toString().padLeft(2, '0')} WIB',
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
+            _coverPicker(),
+            const SizedBox(height: 12),
+            const Text(
+              'Fasilitas',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final facility in const [
+                  'Medis',
+                  'Nomor BIB',
+                  'Foto dokumentasi',
+                  'Water station',
+                  'Jersey eksklusif',
+                  'Medali finisher',
+                ])
+                  FilterChip(
+                    label: Text(facility),
+                    selected: _facilities.contains(facility),
+                    onSelected: (selected) => setState(() {
+                      if (selected) {
+                        _facilities.add(facility);
+                      } else {
+                        _facilities.remove(facility);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _field(_photoSpots, 'Titik foto (pisahkan koma)', maxLines: 2),
+            _field(_categoryName, 'Nama kategori'),
             _field(_distance, 'Jarak (km)', number: true),
             _field(_price, 'Harga pendaftaran', number: true),
             _field(_quota, 'Kuota peserta', number: true),
@@ -357,6 +463,68 @@ class _CreateEventPageState extends State<_CreateEventPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _coverPicker() {
+    const covers = [
+      'assets/images/fun_run/fun_run_01.jpg',
+      'assets/images/fun_run/fun_run_02.jpg',
+      'assets/images/fun_run/fun_run_03.jpg',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Sampul event',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 84,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: covers.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (_, index) {
+              final cover = covers[index];
+              final selected = _imageUrl == cover;
+              return GestureDetector(
+                onTap: () => setState(() => _imageUrl = cover),
+                child: Container(
+                  width: 124,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: selected ? AppColors.primary : AppColors.line,
+                      width: selected ? 2 : 1,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(cover, fit: BoxFit.cover),
+                      if (selected)
+                        const Align(
+                          alignment: Alignment.topRight,
+                          child: Padding(
+                            padding: EdgeInsets.all(5),
+                            child: Icon(
+                              Icons.check_circle_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
