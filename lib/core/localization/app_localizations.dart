@@ -301,7 +301,6 @@ const _englishTranslations = <String, String>{
   'Pilih event dan masukkan nomor BIB-mu untuk menemukan foto larimu.':
       'Select an event and enter your BIB number to find your race photos.',
   'Dimiliki': 'Owned',
-  'Nomor BIB': 'BIB number',
   'Peserta': 'Participant',
   'Jersey': 'Jersey',
   'Pembayaran': 'Payment',
@@ -342,6 +341,8 @@ const _englishTranslations = <String, String>{
   'Tidak ada foto pada filter ini.': 'No photos match this filter.',
   'Tampilkan semua': 'Show all',
   'Fasilitas': 'Facilities',
+  'Nomor BIB': 'BIB number',
+  'Medis': 'Medical',
   'Jersey resmi event dengan bahan dry-fit nyaman untuk berlari.':
       'Official event jersey made from comfortable dry-fit fabric.',
   'Medali finisher eksklusif diberikan saat mencapai garis finish.':

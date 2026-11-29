@@ -498,6 +498,22 @@ class _InteractiveFacilitiesSectionState
     extends State<_InteractiveFacilitiesSection> {
   int? _selectedIndex;
 
+  List<String> get _facilities {
+    return widget.facilities
+        .map((label) {
+          final lower = label.toLowerCase();
+          if (lower.contains('ambulans') || lower == 'medis') {
+            return 'Medis';
+          }
+          if (lower.contains('bib') && lower.contains('chip')) {
+            return 'Nomor BIB';
+          }
+          return label;
+        })
+        .toSet()
+        .toList();
+  }
+
   static (IconData, Color, String) _metaFor(String label) {
     final lower = label.toLowerCase();
     if (lower.contains('jersey') || lower.contains('kaos')) {
@@ -578,10 +594,11 @@ class _InteractiveFacilitiesSectionState
     final line = AppColors.lineOf(context);
     final ink = AppColors.inkOf(context);
     final muted = AppColors.mutedOf(context);
+    final facilities = _facilities;
 
     final selectedMeta =
-        _selectedIndex != null && _selectedIndex! < widget.facilities.length
-        ? _metaFor(widget.facilities[_selectedIndex!])
+        _selectedIndex != null && _selectedIndex! < facilities.length
+        ? _metaFor(facilities[_selectedIndex!])
         : null;
 
     return Column(
@@ -606,7 +623,7 @@ class _InteractiveFacilitiesSectionState
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
-          itemCount: widget.facilities.length,
+          itemCount: facilities.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             mainAxisSpacing: 10,
@@ -614,7 +631,7 @@ class _InteractiveFacilitiesSectionState
             childAspectRatio: 2.55,
           ),
           itemBuilder: (context, i) {
-            final label = widget.facilities[i];
+            final label = facilities[i];
             final (icon, accent, _) = _metaFor(label);
             final selected = _selectedIndex == i;
             return _FacilityCard(
@@ -669,7 +686,7 @@ class _InteractiveFacilitiesSectionState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              widget.facilities[_selectedIndex!],
+                              context.tr(facilities[_selectedIndex!]),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -766,7 +783,7 @@ class _FacilityCardState extends State<_FacilityCard> {
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  widget.label,
+                  context.tr(widget.label),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

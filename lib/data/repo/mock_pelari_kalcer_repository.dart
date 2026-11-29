@@ -304,9 +304,9 @@ RunEvent _event({
     facilities: const [
       'Jersey eksklusif',
       'Medali finisher',
-      'Nomor BIB + chip',
+      'Nomor BIB',
       'Water station',
-      'Medis & ambulans',
+      'Medis',
       'Foto dokumentasi',
     ],
     photoSpots: spots,
