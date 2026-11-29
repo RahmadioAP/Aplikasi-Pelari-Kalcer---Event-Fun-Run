@@ -146,7 +146,7 @@ void main() {
         venue: 'GBK',
         organizer: 'Organizer Test',
         routeInfo: '5K',
-        facilities: const ['Medis', 'Nomor BIB'],
+        facilities: const ['Medical station', 'Nomor BIB'],
         photoSpots: const ['Start', 'Finish'],
         categories: [
           RaceCategory(

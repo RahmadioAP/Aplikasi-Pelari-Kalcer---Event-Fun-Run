@@ -336,7 +336,7 @@ RunEvent _event({
       'Medali finisher',
       'Nomor BIB',
       'Water station',
-      'Medis',
+      'Medical station',
       'Foto dokumentasi',
     ],
     photoSpots: spots,

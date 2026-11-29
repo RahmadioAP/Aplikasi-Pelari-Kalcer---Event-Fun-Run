@@ -522,7 +522,7 @@ class _InteractiveFacilitiesSectionState
         .map((label) {
           final lower = label.toLowerCase();
           if (lower.contains('ambulans') || lower == 'medis') {
-            return 'Medis';
+            return 'Medical station';
           }
           if (lower.contains('bib') && lower.contains('chip')) {
             return 'Nomor BIB';
@@ -573,13 +573,14 @@ class _InteractiveFacilitiesSectionState
         'Dokumentasi fotografer resmi yang dapat dicari lewat nomor BIB.',
       );
     }
-    if (lower.contains('medis') ||
+    if (lower.contains('medical station') ||
+        lower.contains('medis') ||
         lower.contains('p3k') ||
         lower.contains('ambulans')) {
       return (
         Icons.medical_services_rounded,
         const Color(0xFFEF4444),
-        'Tim medis & P3K siaga penuh di area start, rute, dan finish.',
+        'Medical station & P3K siaga penuh di area start, rute, dan finish.',
       );
     }
     if (lower.contains('snack') ||

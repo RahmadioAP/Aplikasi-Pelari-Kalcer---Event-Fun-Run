@@ -225,7 +225,11 @@ class _CreateEventPageState extends State<_CreateEventPage> {
   DateTime _date = DateTime.now().add(const Duration(days: 30));
   TimeOfDay _startTime = const TimeOfDay(hour: 6, minute: 0);
   String _imageUrl = 'assets/images/fun_run/fun_run_01.jpg';
-  final Set<String> _facilities = {'Medis', 'Nomor BIB', 'Foto dokumentasi'};
+  final Set<String> _facilities = {
+    'Medical station',
+    'Nomor BIB',
+    'Foto dokumentasi',
+  };
   bool _busy = false;
 
   @override
@@ -393,7 +397,7 @@ class _CreateEventPageState extends State<_CreateEventPage> {
         _imageUrl = 'assets/images/fun_run/fun_run_01.jpg';
         _facilities
           ..clear()
-          ..addAll(const ['Medis', 'Nomor BIB', 'Foto dokumentasi']);
+          ..addAll(const ['Medical station', 'Nomor BIB', 'Foto dokumentasi']);
       });
     } catch (e) {
       if (mounted) showSnack(context, errorMessage(e), error: true);
@@ -446,36 +450,7 @@ class _CreateEventPageState extends State<_CreateEventPage> {
             const SizedBox(height: 12),
             _coverPicker(),
             const SizedBox(height: 12),
-            Text(
-              context.tr('Fasilitas'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final facility in const [
-                  'Medis',
-                  'Nomor BIB',
-                  'Foto dokumentasi',
-                  'Water station',
-                  'Jersey eksklusif',
-                  'Medali finisher',
-                ])
-                  FilterChip(
-                    label: Text(context.tr(facility)),
-                    selected: _facilities.contains(facility),
-                    onSelected: (selected) => setState(() {
-                      if (selected) {
-                        _facilities.add(facility);
-                      } else {
-                        _facilities.remove(facility);
-                      }
-                    }),
-                  ),
-              ],
-            ),
+            _facilitySelector(),
             const SizedBox(height: 12),
             _field(_photoSpots, 'Titik foto (pisahkan koma)', maxLines: 2),
             _field(_categoryName, 'Nama kategori'),
@@ -501,6 +476,139 @@ class _CreateEventPageState extends State<_CreateEventPage> {
     );
     if (picked == null) return;
     setState(() => _imageUrl = picked.path);
+  }
+
+  Widget _facilitySelector() {
+    const facilities = [
+      'Medical station',
+      'Nomor BIB',
+      'Foto dokumentasi',
+      'Water station',
+      'Jersey eksklusif',
+      'Medali finisher',
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr('Fasilitas'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.lineOf(context)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr('Pilih fasilitas yang tersedia untuk peserta.'),
+                style: TextStyle(
+                  color: AppColors.mutedOf(context),
+                  fontSize: 11.5,
+                ),
+              ),
+              const SizedBox(height: 14),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final itemWidth = (constraints.maxWidth - 8) / 2;
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final facility in facilities)
+                        SizedBox(
+                          width: itemWidth,
+                          child: _facilityOption(facility),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _facilityOption(String facility) {
+    final selected = _facilities.contains(facility);
+    final icon = switch (facility) {
+      'Medical station' => Icons.medical_services_outlined,
+      'Nomor BIB' => Icons.badge_outlined,
+      'Foto dokumentasi' => Icons.photo_camera_outlined,
+      'Water station' => Icons.water_drop_outlined,
+      'Jersey eksklusif' => Icons.checkroom_outlined,
+      'Medali finisher' => Icons.workspace_premium_outlined,
+      _ => Icons.check_circle_outline_rounded,
+    };
+
+    return Material(
+      color: selected
+          ? AppColors.primary.withValues(alpha: 0.08)
+          : AppColors.innerSurfaceOf(context),
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(13),
+        onTap: () => setState(() {
+          if (selected) {
+            _facilities.remove(facility);
+          } else {
+            _facilities.add(facility);
+          }
+        }),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 58),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.lineOf(context),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: selected
+                    ? AppColors.primary
+                    : AppColors.mutedOf(context),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  context.tr(facility),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.inkOf(context),
+                    fontSize: 11.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 17,
+                color: selected
+                    ? AppColors.primary
+                    : AppColors.mutedOf(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _coverPicker() {

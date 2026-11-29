@@ -351,7 +351,6 @@ const _englishTranslations = <String, String>{
   'Tidak ada foto pada filter ini.': 'No photos match this filter.',
   'Tampilkan semua': 'Show all',
   'Nomor BIB': 'BIB number',
-  'Medis': 'Medical',
   'Jersey resmi event dengan bahan dry-fit nyaman untuk berlari.':
       'Official event jersey made from comfortable dry-fit fabric.',
   'Medali finisher eksklusif diberikan saat mencapai garis finish.':
@@ -362,8 +361,8 @@ const _englishTranslations = <String, String>{
       'Water and isotonic drink stations are available along the route.',
   'Dokumentasi fotografer resmi yang dapat dicari lewat nomor BIB.':
       'Official event photos can be found using your BIB number.',
-  'Tim medis & P3K siaga penuh di area start, rute, dan finish.':
-      'Medical and first-aid teams are available at the start, along the route, and at the finish.',
+  'Medical station & P3K siaga penuh di area start, rute, dan finish.':
+      'Medical stations and first aid are available at the start, along the route, and at the finish.',
   'Refreshment & buah segar tersedia di area finish untuk pemulihan.':
       'Refreshments and fresh fruit are available at the finish for recovery.',
   'Layanan penitipan barang aman selama kamu berlari di lintasan.':
@@ -390,6 +389,8 @@ const _englishTranslations = <String, String>{
   'Kamu belum membeli foto.\nCari fotomu di tab Foto.':
       'You have not purchased any photos yet.\nFind your race photos in the Photos tab.',
   'Buat Event': 'Create event',
+  'Pilih fasilitas yang tersedia untuk peserta.':
+      'Select the facilities available to participants.',
   'Halo, {name}': 'Hello, {name}',
   'Belum ada event.\nBuat event pertama Anda.':
       'No events yet.\nCreate your first event.',
