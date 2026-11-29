@@ -100,7 +100,7 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
     final b = bib.trim();
     final res = _photos
         .where((p) {
-          if (p.eventId != eventId || p.hidden) return false;
+          if (p.eventId != eventId || p.hidden || !p.available) return false;
           if (b.isNotEmpty && !p.bibs.contains(b)) return false;
           if (spot.isNotEmpty && p.spot != spot) return false;
           return true;
@@ -126,7 +126,10 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
       final i = _photos.indexWhere((x) => x.id == p.id);
       if (i < 0) continue;
       owned.add(p.id);
-      _photos[i] = _photos[i].copyWith(soldCount: _photos[i].soldCount + 1);
+      _photos[i] = _photos[i].copyWith(
+        soldCount: _photos[i].soldCount + 1,
+        available: false,
+      );
       total += _photos[i].price;
       count++;
     }
@@ -195,7 +198,9 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
   @override
   Future<List<EventPhoto>> getPhotographerPhotos(String email) async {
     await _delay(200);
-    return _photos.where((p) => p.photographerEmail == email).toList();
+    return _photos
+        .where((p) => p.photographerEmail == email && p.available)
+        .toList();
   }
 
   @override

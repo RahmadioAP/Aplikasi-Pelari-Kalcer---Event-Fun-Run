@@ -152,6 +152,7 @@ class EventPhoto {
   final int soldCount;
   final bool hidden; // disembunyikan karena permintaan privasi
   final bool purchased; // sudah dibeli oleh user yang sedang login
+  final bool available; // masih tersedia sebagai stok aktif fotografer
 
   const EventPhoto({
     required this.id,
@@ -167,24 +168,30 @@ class EventPhoto {
     this.soldCount = 0,
     this.hidden = false,
     this.purchased = false,
+    this.available = true,
   });
 
-  EventPhoto copyWith({int? soldCount, bool? hidden, bool? purchased}) =>
-      EventPhoto(
-        id: id,
-        eventId: eventId,
-        eventName: eventName,
-        spot: spot,
-        photographerEmail: photographerEmail,
-        photographerName: photographerName,
-        imageUrl: imageUrl,
-        bibs: bibs,
-        price: price,
-        takenAt: takenAt,
-        soldCount: soldCount ?? this.soldCount,
-        hidden: hidden ?? this.hidden,
-        purchased: purchased ?? this.purchased,
-      );
+  EventPhoto copyWith({
+    int? soldCount,
+    bool? hidden,
+    bool? purchased,
+    bool? available,
+  }) => EventPhoto(
+    id: id,
+    eventId: eventId,
+    eventName: eventName,
+    spot: spot,
+    photographerEmail: photographerEmail,
+    photographerName: photographerName,
+    imageUrl: imageUrl,
+    bibs: bibs,
+    price: price,
+    takenAt: takenAt,
+    soldCount: soldCount ?? this.soldCount,
+    hidden: hidden ?? this.hidden,
+    purchased: purchased ?? this.purchased,
+    available: available ?? this.available,
+  );
 
   factory EventPhoto.fromJson(Map<String, dynamic> j) => EventPhoto(
     id: j['id'].toString(),
@@ -200,6 +207,7 @@ class EventPhoto {
     soldCount: (j['soldCount'] as num? ?? 0).toInt(),
     hidden: j['hidden'] as bool? ?? false,
     purchased: j['purchased'] as bool? ?? false,
+    available: j['available'] as bool? ?? true,
   );
 }
 

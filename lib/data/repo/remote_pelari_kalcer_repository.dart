@@ -15,21 +15,28 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
   Options _as(String email) => Options(headers: {'X-User-Email': email});
 
   List<Map<String, dynamic>> _list(dynamic data) {
-    final raw = data is Map ? (data['data'] as List? ?? const []) : (data as List);
+    final raw = data is Map
+        ? (data['data'] as List? ?? const [])
+        : (data as List);
     return raw.cast<Map<String, dynamic>>();
   }
 
   Map<String, dynamic> _obj(dynamic data) {
     final m = data as Map<String, dynamic>;
-    return (m['data'] is Map<String, dynamic>) ? m['data'] as Map<String, dynamic> : m;
+    return (m['data'] is Map<String, dynamic>)
+        ? m['data'] as Map<String, dynamic>
+        : m;
   }
 
   @override
   Future<List<RunEvent>> getEvents({String query = '', int? distanceKm}) async {
-    final r = await _dio.get('/events', queryParameters: {
-      if (query.isNotEmpty) 'q': query,
-      if (distanceKm != null) 'distance': distanceKm,
-    });
+    final r = await _dio.get(
+      '/events',
+      queryParameters: {
+        if (query.isNotEmpty) 'q': query,
+        if (distanceKm != null) 'distance': distanceKm,
+      },
+    );
     return _list(r.data).map(RunEvent.fromJson).toList();
   }
 
@@ -78,7 +85,10 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
       },
       options: _as(userEmail),
     );
-    return _list(r.data).map(EventPhoto.fromJson).toList();
+    return _list(r.data)
+        .map(EventPhoto.fromJson)
+        .where((photo) => photo.available && !photo.hidden)
+        .toList();
   }
 
   @override
@@ -110,8 +120,11 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
     required String photoId,
     required String reason,
   }) async {
-    await _dio.post('/photos/$photoId/report',
-        data: {'reason': reason}, options: _as(userEmail));
+    await _dio.post(
+      '/photos/$photoId/report',
+      data: {'reason': reason},
+      options: _as(userEmail),
+    );
   }
 
   @override
@@ -132,14 +145,20 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
       'photographerName': photographerName,
       'file': await MultipartFile.fromFile(filePath),
     });
-    final r = await _dio.post('/photos', data: form, options: _as(photographerEmail));
+    final r = await _dio.post(
+      '/photos',
+      data: form,
+      options: _as(photographerEmail),
+    );
     return EventPhoto.fromJson(_obj(r.data));
   }
 
   @override
   Future<List<EventPhoto>> getPhotographerPhotos(String email) async {
     final r = await _dio.get('/photographers/me/photos', options: _as(email));
-    return _list(r.data).map(EventPhoto.fromJson).toList();
+    return _list(
+      r.data,
+    ).map(EventPhoto.fromJson).where((photo) => photo.available).toList();
   }
 
   @override
