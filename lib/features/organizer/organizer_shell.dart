@@ -72,21 +72,21 @@ class _OrganizerShellState extends State<OrganizerShell> {
       bottomNavigationBar: InteractiveNavBar(
         currentIndex: _index,
         onTap: (value) => setState(() => _index = value),
-        items: const [
+        items: [
           InteractiveNavItem(
             icon: Icons.dashboard_outlined,
             activeIcon: Icons.dashboard_rounded,
-            label: 'Dashboard',
+            label: context.tr('Dashboard'),
           ),
           InteractiveNavItem(
             icon: Icons.add_circle_outline_rounded,
             activeIcon: Icons.add_circle_rounded,
-            label: 'Buat Event',
+            label: context.tr('Buat Event'),
           ),
           InteractiveNavItem(
             icon: Icons.person_outline_rounded,
             activeIcon: Icons.person_rounded,
-            label: 'Profile',
+            label: context.tr('Profile'),
           ),
         ],
       ),
@@ -116,12 +116,12 @@ class _OrganizerDashboard extends StatelessWidget {
             const PelariKalcerLogo(size: 28),
             const SizedBox(height: 16),
             Text(
-              'Halo, ${user.name.split(' ').first}',
+              context.tr('Halo, {name}', {'name': user.name.split(' ').first}),
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 4),
             Text(
-              'Penyelenggara',
+              context.tr('Penyelenggara'),
               style: TextStyle(color: AppColors.mutedOf(context)),
             ),
             const SizedBox(height: 20),
@@ -140,7 +140,9 @@ class _OrganizerDashboard extends StatelessWidget {
                 if (data.isEmpty) {
                   return MessageView(
                     icon: Icons.event_outlined,
-                    text: 'Belum ada event.\nBuat event pertama Anda.',
+                    text: context.tr(
+                      'Belum ada event.\nBuat event pertama Anda.',
+                    ),
                   );
                 }
                 return Column(
@@ -289,15 +291,27 @@ class _CreateEventPageState extends State<_CreateEventPage> {
     final price = int.tryParse(_price.text.trim());
     final quota = int.tryParse(_quota.text.trim());
     if (distance == null || distance <= 0) {
-      showSnack(context, 'Jarak event harus lebih dari 0 km.', error: true);
+      showSnack(
+        context,
+        context.tr('Jarak event harus lebih dari 0 km.'),
+        error: true,
+      );
       return;
     }
     if (price == null || price < 0) {
-      showSnack(context, 'Harga pendaftaran tidak valid.', error: true);
+      showSnack(
+        context,
+        context.tr('Harga pendaftaran tidak valid.'),
+        error: true,
+      );
       return;
     }
     if (quota == null || quota <= 0) {
-      showSnack(context, 'Kuota peserta harus lebih dari 0.', error: true);
+      showSnack(
+        context,
+        context.tr('Kuota peserta harus lebih dari 0.'),
+        error: true,
+      );
       return;
     }
     final photoSpots = _photoSpots.text
@@ -307,14 +321,22 @@ class _CreateEventPageState extends State<_CreateEventPage> {
         .toSet()
         .toList();
     if (photoSpots.isEmpty) {
-      showSnack(context, 'Minimal satu titik foto harus diisi.', error: true);
+      showSnack(
+        context,
+        context.tr('Minimal satu titik foto harus diisi.'),
+        error: true,
+      );
       return;
     }
     final today = DateTime.now();
     final selectedDate = DateTime(_date.year, _date.month, _date.day);
     final todayDate = DateTime(today.year, today.month, today.day);
     if (selectedDate.isBefore(todayDate)) {
-      showSnack(context, 'Tanggal event tidak boleh sudah lewat.', error: true);
+      showSnack(
+        context,
+        context.tr('Tanggal event tidak boleh sudah lewat.'),
+        error: true,
+      );
       return;
     }
 
@@ -350,7 +372,10 @@ class _CreateEventPageState extends State<_CreateEventPage> {
         event: event,
       );
       if (!mounted) return;
-      showSnack(context, 'Event berhasil dibuat dan tampil untuk pelari.');
+      showSnack(
+        context,
+        context.tr('Event berhasil dibuat dan tampil untuk pelari.'),
+      );
       widget.onCreated();
       _name.clear();
       _description.clear();
@@ -385,9 +410,9 @@ class _CreateEventPageState extends State<_CreateEventPage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Buat Event Baru',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            Text(
+              context.tr('Buat Event Baru'),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 16),
             _field(_name, 'Nama event'),
@@ -421,9 +446,9 @@ class _CreateEventPageState extends State<_CreateEventPage> {
             const SizedBox(height: 12),
             _coverPicker(),
             const SizedBox(height: 12),
-            const Text(
-              'Fasilitas',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            Text(
+              context.tr('Fasilitas'),
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -439,7 +464,7 @@ class _CreateEventPageState extends State<_CreateEventPage> {
                   'Medali finisher',
                 ])
                   FilterChip(
-                    label: Text(facility),
+                    label: Text(context.tr(facility)),
                     selected: _facilities.contains(facility),
                     onSelected: (selected) => setState(() {
                       if (selected) {
@@ -459,7 +484,7 @@ class _CreateEventPageState extends State<_CreateEventPage> {
             _field(_quota, 'Kuota peserta', number: true),
             const SizedBox(height: 16),
             PrimaryButton(
-              label: 'Publikasikan Event',
+              label: context.tr('Publikasikan Event'),
               loading: _busy,
               onPressed: _submit,
             ),
@@ -501,9 +526,9 @@ class _CreateEventPageState extends State<_CreateEventPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Sampul event',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        Text(
+          context.tr('Sampul event'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -544,7 +569,7 @@ class _CreateEventPageState extends State<_CreateEventPage> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'Unggah gambar',
+                                  context.tr('Unggah gambar'),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 11,
@@ -627,20 +652,26 @@ class _CreateEventPageState extends State<_CreateEventPage> {
         controller: controller,
         maxLines: maxLines,
         keyboardType: number ? TextInputType.number : TextInputType.text,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: context.tr(label)),
         validator: (value) {
           if (value == null || value.trim().isEmpty) {
-            return '$label wajib diisi';
+            return context.tr('{label} wajib diisi', {
+              'label': context.tr(label),
+            });
           }
           if (number &&
               label == 'Jarak (km)' &&
               double.tryParse(value.trim().replaceAll(',', '.')) == null) {
-            return '$label harus berupa angka';
+            return context.tr('{label} harus berupa angka', {
+              'label': context.tr(label),
+            });
           }
           if (number &&
               label != 'Jarak (km)' &&
               int.tryParse(value.trim()) == null) {
-            return '$label harus berupa angka';
+            return context.tr('{label} harus berupa angka', {
+              'label': context.tr(label),
+            });
           }
           return null;
         },

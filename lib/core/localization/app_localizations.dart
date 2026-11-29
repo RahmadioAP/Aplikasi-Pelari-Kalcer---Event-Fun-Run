@@ -350,7 +350,6 @@ const _englishTranslations = <String, String>{
       'No photos yet.\nOpen the Upload tab to add your first event photos.',
   'Tidak ada foto pada filter ini.': 'No photos match this filter.',
   'Tampilkan semua': 'Show all',
-  'Fasilitas': 'Facilities',
   'Nomor BIB': 'BIB number',
   'Medis': 'Medical',
   'Jersey resmi event dengan bahan dry-fit nyaman untuk berlari.':
@@ -390,6 +389,41 @@ const _englishTranslations = <String, String>{
   'E-Wallet': 'E-wallet',
   'Kamu belum membeli foto.\nCari fotomu di tab Foto.':
       'You have not purchased any photos yet.\nFind your race photos in the Photos tab.',
+  'Buat Event': 'Create event',
+  'Halo, {name}': 'Hello, {name}',
+  'Belum ada event.\nBuat event pertama Anda.':
+      'No events yet.\nCreate your first event.',
+  'Jarak event harus lebih dari 0 km.':
+      'Event distance must be more than 0 km.',
+  'Harga pendaftaran tidak valid.': 'Registration fee is invalid.',
+  'Kuota peserta harus lebih dari 0.': 'Participant quota must be more than 0.',
+  'Minimal satu titik foto harus diisi.':
+      'At least one photo location is required.',
+  'Tanggal event tidak boleh sudah lewat.':
+      'The event date cannot be in the past.',
+  'Event berhasil dibuat dan tampil untuk pelari.':
+      'The event was created successfully and is visible to runners.',
+  'Buat Event Baru': 'Create new event',
+  'Nama event': 'Event name',
+  'Deskripsi': 'Description',
+  'Kota': 'City',
+  'Lokasi / venue': 'Location / venue',
+  'Informasi rute': 'Route information',
+  'Sampul event': 'Event cover',
+  'Unggah gambar': 'Upload image',
+  'Fasilitas': 'Facilities',
+  'Foto dokumentasi': 'Photo documentation',
+  'Water station': 'Water station',
+  'Jersey eksklusif': 'Exclusive jersey',
+  'Medali finisher': 'Finisher medal',
+  'Titik foto (pisahkan koma)': 'Photo locations (separate with commas)',
+  'Nama kategori': 'Category name',
+  'Jarak (km)': 'Distance (km)',
+  'Harga pendaftaran': 'Registration fee',
+  'Kuota peserta': 'Participant quota',
+  'Publikasikan Event': 'Publish event',
+  '{label} wajib diisi': '{label} is required',
+  '{label} harus berupa angka': '{label} must be a number',
 
   'Beli': 'Buy',
 };

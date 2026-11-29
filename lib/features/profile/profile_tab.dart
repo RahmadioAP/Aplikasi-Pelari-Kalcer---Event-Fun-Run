@@ -440,11 +440,11 @@ class _ProfileTabState extends State<ProfileTab>
     if (user.isOrganizer) {
       return _UnifiedStatsBar(
         items: [
-          _StatBarItem(value: '—', label: 'Event', onTap: () {}),
-          _StatBarItem(value: '—', label: 'Peserta', onTap: () {}),
+          _StatBarItem(value: '—', label: context.tr('Event'), onTap: () {}),
+          _StatBarItem(value: '—', label: context.tr('Peserta'), onTap: () {}),
           _StatBarItem(
             value: '—',
-            label: 'Pendapatan',
+            label: context.tr('Pendapatan'),
             accent: AppColors.success,
             onTap: () {},
           ),
@@ -959,10 +959,10 @@ class _SimpleProfileHeader extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       user.isOrganizer
-                          ? 'Penyelenggara'
+                          ? context.tr('Penyelenggara')
                           : user.isPhotographer
-                          ? 'Fotografer'
-                          : 'Pelari',
+                          ? context.tr('Fotografer')
+                          : context.tr('Pelari'),
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
