@@ -89,6 +89,7 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
       data: {
         'eventId': event.id,
         'categoryId': category.id,
+        'registrationPrice': event.registrationPrice,
         'runnerName': userName,
         'jerseySize': jerseySize,
         'paymentMethod': paymentMethod,

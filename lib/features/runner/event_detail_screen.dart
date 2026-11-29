@@ -27,6 +27,7 @@ class EventDetailScreen extends StatelessWidget {
     final ink = AppColors.inkOf(context);
     final muted = AppColors.mutedOf(context);
     final isDark = AppColors.isDark(context);
+    final registrationCategory = event.registrationCategory;
 
     return Scaffold(
       body: CustomScrollView(
@@ -191,15 +192,15 @@ class EventDetailScreen extends StatelessWidget {
                     // Categories
                     _SectionLabel(context.tr('Kategori & Harga')),
                     const SizedBox(height: 10),
-                    ...event.categories.map(
-                      (c) => _CategoryRow(
-                        category: c,
+                    if (registrationCategory != null)
+                      _CategoryRow(
+                        category: registrationCategory,
+                        registrationPrice: event.registrationPrice,
                         surface: surface,
                         line: line,
                         ink: ink,
                         muted: muted,
                       ),
-                    ),
 
                     const SizedBox(height: 20),
 
@@ -421,6 +422,7 @@ class _SectionLabel extends StatelessWidget {
 
 class _CategoryRow extends StatelessWidget {
   final RaceCategory category;
+  final int registrationPrice;
   final Color surface;
   final Color line;
   final Color ink;
@@ -428,6 +430,7 @@ class _CategoryRow extends StatelessWidget {
 
   const _CategoryRow({
     required this.category,
+    required this.registrationPrice,
     required this.surface,
     required this.line,
     required this.ink,
@@ -491,7 +494,7 @@ class _CategoryRow extends StatelessWidget {
             ),
           ),
           Text(
-            context.money(category.price),
+            context.money(registrationPrice),
             style: const TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 15.5,

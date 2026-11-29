@@ -301,6 +301,7 @@ const _englishTranslations = <String, String>{
   'Rute': 'Route',
   'Open': 'Open',
   'Pilih kategori': 'Choose a category',
+  'Tidak ada kategori tersedia.': 'No category is available.',
   'Ukuran jersey': 'Jersey size',
   'Data peserta': 'Participant details',
   'Pilih kategori dulu': 'Choose a category first',

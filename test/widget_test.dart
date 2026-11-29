@@ -107,8 +107,11 @@ void main() {
 
   test('mock: pendaftaran memberi BIB dan mencegah duplikat', () async {
     final repo = MockPelariKalcerRepository();
-    final event = (await repo.getEvents()).firstWhere((e) => !e.isPast);
-    final cat = event.categories.first;
+    final event = (await repo.getEvents()).firstWhere(
+      (e) => !e.isPast && e.categories.length > 1,
+    );
+    final cat = event.registrationCategory!;
+    expect(cat.price, event.registrationPrice);
     final reg = await repo.registerForEvent(
       userEmail: 'x@y.z',
       userName: 'X',
@@ -118,6 +121,7 @@ void main() {
       paymentMethod: 'QRIS',
     );
     expect(reg.bib, isNotEmpty);
+    expect(reg.amount, event.registrationPrice);
     expect(
       () => repo.registerForEvent(
         userEmail: 'x@y.z',

@@ -61,9 +61,13 @@ class RunEvent {
 
   bool get isPast => date.isBefore(DateTime.now());
 
-  int get startingPrice => categories.isEmpty
-      ? 0
-      : categories.map((c) => c.price).reduce((a, b) => a < b ? a : b);
+  RaceCategory? get registrationCategory {
+    if (categories.isEmpty) return null;
+    return categories.reduce((a, b) => a.price <= b.price ? a : b);
+  }
+
+  int get registrationPrice => registrationCategory?.price ?? 0;
+  int get startingPrice => registrationPrice;
 
   factory RunEvent.fromJson(Map<String, dynamic> j) => RunEvent(
     id: j['id'].toString(),

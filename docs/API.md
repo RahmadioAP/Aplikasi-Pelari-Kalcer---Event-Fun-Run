@@ -14,7 +14,7 @@ Error: kembalikan status 4xx/5xx dengan body `{ "message": "teks untuk pengguna"
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/events?q=&distance=` | Daftar event |
-| POST | `/registrations` | Body: `eventId, categoryId, runnerName, jerseySize, paymentMethod` → Registration |
+| POST | `/registrations` | Body: `eventId, categoryId, registrationPrice, runnerName, jerseySize, paymentMethod` → Registration |
 | GET | `/registrations/me` | Tiket milik pengguna |
 | GET | `/photos?eventId=&bib=&spot=` | Cari foto (tanpa foto `hidden`; sertakan `purchased` per pengguna) |
 | POST | `/orders` | Body: `photoIds[], paymentMethod` → PhotoOrder |
@@ -55,4 +55,7 @@ Error: kembalikan status 4xx/5xx dengan body `{ "message": "teks untuk pengguna"
   Versi asli hanya dikembalikan lewat `/orders/me/photos` setelah pembayaran terverifikasi.
 - Pembayaran di aplikasi masih simulasi (`showPaymentSheet`). Untuk produksi, buat transaksi
   di server (mis. Midtrans/Xendit) dan tandai pesanan lunas lewat webhook.
+- Biaya pendaftaran satu nilai per event: gunakan harga kategori terendah yang dikonfigurasi
+  sebagai `registrationPrice` untuk semua kategori. Server harus menghitung/validasi nilainya
+  dari data event, bukan mempercayai nilai kiriman klien.
 - Laporan `PhotoReportReasons.hideMe` sebaiknya langsung menyembunyikan foto dari pencarian.

@@ -98,7 +98,7 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
       runnerName: userName,
       runnerEmail: userEmail,
       jerseySize: jerseySize,
-      amount: category.price,
+      amount: event.registrationPrice,
       paymentMethod: paymentMethod,
       code: 'KALCER|${event.id}|$bib|$userEmail',
       createdAt: DateTime.now(),

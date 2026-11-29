@@ -25,20 +25,19 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  RaceCategory? _category;
   String _size = 'M';
   bool _busy = false;
 
   static const _sizes = ['S', 'M', 'L', 'XL', 'XXL'];
 
   Future<void> _checkout() async {
-    final cat = _category;
-    if (cat == null) return;
+    final cat = widget.event.registrationCategory;
+    if (cat == null || cat.soldOut) return;
     final repo = context.read<PelariKalcerRepository>();
     final method = await showPaymentSheet(
       context,
       title: '${widget.event.name} - ${cat.name}',
-      total: cat.price,
+      total: widget.event.registrationPrice,
     );
     if (method == null || !mounted) return;
     setState(() => _busy = true);
@@ -70,6 +69,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final e = widget.event;
+    final category = e.registrationCategory;
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Pendaftaran'))),
       body: ListView(
@@ -83,66 +83,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
             '${context.fullDate(e.date)} • ${e.venue}',
             style: TextStyle(color: AppColors.mutedOf(context)),
           ),
-          SectionTitle(context.tr('Pilih kategori')),
-          for (final c in e.categories)
-            GestureDetector(
-              onTap: c.soldOut ? null : () => setState(() => _category = c),
-              child: Opacity(
-                opacity: c.soldOut ? .5 : 1,
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceOf(context),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: _category == c
-                          ? AppColors.primary
-                          : AppColors.lineOf(context),
-                      width: _category == c ? 2 : 1,
+          SectionTitle(context.tr('Kategori & Harga')),
+          if (category == null)
+            Text(context.tr('Tidak ada kategori tersedia.'))
+          else
+            Opacity(
+              opacity: category.soldOut ? .5 : 1,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceOf(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.lineOf(context)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.confirmation_number_outlined,
+                      color: category.soldOut
+                          ? AppColors.mutedOf(context)
+                          : AppColors.primary,
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _category == c
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_off,
-                        color: _category == c
-                            ? AppColors.primary
-                            : AppColors.mutedOf(context),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              c.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            category.name,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            category.soldOut
+                                ? context.tr('Kuota penuh')
+                                : context.tr('Sisa {count} slot', {
+                                    'count': category.remaining,
+                                  }),
+                            style: TextStyle(
+                              color: AppColors.mutedOf(context),
+                              fontSize: 13,
                             ),
-                            Text(
-                              c.soldOut
-                                  ? context.tr('Kuota penuh')
-                                  : context.tr('Sisa {count} slot', {
-                                      'count': c.remaining,
-                                    }),
-                              style: TextStyle(
-                                color: AppColors.mutedOf(context),
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        context.money(c.price),
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                    ],
-                  ),
+                    ),
+                    Text(
+                      context.money(e.registrationPrice),
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -192,13 +182,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: PrimaryButton(
-            label: _category == null
-                ? context.tr('Pilih kategori dulu')
+            label: category == null
+                ? context.tr('Tidak ada kategori tersedia.')
+                : category.soldOut
+                ? context.tr('Kuota penuh')
                 : context.tr('Bayar {amount}', {
-                    'amount': context.money(_category!.price),
+                    'amount': context.money(e.registrationPrice),
                   }),
             loading: _busy,
-            onPressed: _category == null ? null : _checkout,
+            onPressed: category == null || category.soldOut ? null : _checkout,
           ),
         ),
       ),
