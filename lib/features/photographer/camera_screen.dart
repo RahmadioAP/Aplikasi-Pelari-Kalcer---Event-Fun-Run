@@ -31,7 +31,6 @@ class _CameraScreenState extends State<CameraScreen>
   _CamState _state = _CamState.requestingPermission;
   String _errorMsg = '';
   bool _takingPhoto = false;
-  FlashMode _flash = FlashMode.auto;
   int _initializationAttempt = 0;
   bool _isBootstrapping = false;
   bool _isInitializingCamera = false;
@@ -152,13 +151,6 @@ class _CameraScreenState extends State<CameraScreen>
 
       await ctrl.initialize();
 
-      // Set flash – beberapa perangkat tidak support, tangkap error-nya
-      try {
-        await ctrl.setFlashMode(_flash);
-      } catch (_) {
-        // Flash tidak didukung perangkat, abaikan
-      }
-
       if (mounted) setState(() => _state = _CamState.ready);
       _initializationAttempt = 0;
       _isInitializingCamera = false;
@@ -271,45 +263,12 @@ class _CameraScreenState extends State<CameraScreen>
     }
   }
 
-  void _cycleFlash() {
-    HapticFeedback.selectionClick();
-    const modes = [FlashMode.auto, FlashMode.always, FlashMode.off];
-    final next = modes[(modes.indexOf(_flash) + 1) % modes.length];
-    setState(() => _flash = next);
-    try {
-      _ctrl?.setFlashMode(next);
-    } catch (_) {}
-  }
-
   void _removeCapture(int i) {
     HapticFeedback.selectionClick();
     setState(() => _captured.removeAt(i));
   }
 
   void _done() => Navigator.pop(context, _captured);
-
-  // ── UI helpers ─────────────────────────────────────────────────────────
-  IconData get _flashIcon {
-    switch (_flash) {
-      case FlashMode.always:
-        return Icons.flash_on_rounded;
-      case FlashMode.off:
-        return Icons.flash_off_rounded;
-      default:
-        return Icons.flash_auto_rounded;
-    }
-  }
-
-  String get _flashLabel {
-    switch (_flash) {
-      case FlashMode.always:
-        return context.tr('Nyala');
-      case FlashMode.off:
-        return context.tr('Mati');
-      default:
-        return context.tr('Otomatis');
-    }
-  }
 
   // ── Build ───────────────────────────────────────────────────────────────
   @override
@@ -478,23 +437,6 @@ class _CameraScreenState extends State<CameraScreen>
                       Icons.arrow_back_rounded,
                       color: Colors.white,
                       size: 22,
-                    ),
-                  ),
-                  const Spacer(),
-                  _CircleBtn(
-                    onTap: _cycleFlash,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(_flashIcon, color: Colors.white, size: 20),
-                        Text(
-                          _flashLabel,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ],
