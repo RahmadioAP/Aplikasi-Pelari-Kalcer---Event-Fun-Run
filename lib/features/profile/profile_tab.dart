@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +21,9 @@ import '../runner/runner_cubits.dart';
 
 class ProfileTab extends StatefulWidget {
   final SessionUser user;
-  const ProfileTab({super.key, required this.user});
+  final ValueChanged<SessionUser>? onProfileUpdated;
+
+  const ProfileTab({super.key, required this.user, this.onProfileUpdated});
 
   @override
   State<ProfileTab> createState() => _ProfileTabState();
@@ -31,16 +38,104 @@ class _ProfileTabState extends State<ProfileTab>
   bool _copiedEmail = false;
   bool _notifyEvent = true;
   int? _purchasedCount;
+  late String _displayName;
+  String? _profileImagePath;
+
+  SessionUser get _profileUser => SessionUser(
+    email: widget.user.email,
+    name: _displayName,
+    role: widget.user.role,
+    profileImagePath: _profileImagePath,
+  );
 
   @override
   void initState() {
     super.initState();
+    _displayName = widget.user.name;
+    _profileImagePath = widget.user.profileImagePath;
     _animCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 520),
     )..forward();
     _loadPrefs();
     _loadPurchasedCount();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.user.name != widget.user.name) {
+      _displayName = widget.user.name;
+    }
+    if (oldWidget.user.profileImagePath != widget.user.profileImagePath) {
+      _profileImagePath = widget.user.profileImagePath;
+    }
+  }
+
+  Future<void> _editName() async {
+    final auth = context.read<AuthRepository>();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _EditProfileNameDialog(initialName: _displayName),
+    );
+    if (name == null || name == _displayName || !mounted) return;
+
+    try {
+      await auth.updateProfile(email: widget.user.email, name: name);
+      if (!mounted) return;
+      setState(() => _displayName = name);
+      widget.onProfileUpdated?.call(_profileUser);
+      showSnack(context, context.tr('Profil berhasil diperbarui'));
+    } catch (error) {
+      if (!mounted) return;
+      showSnack(
+        context,
+        context.tr('Gagal memperbarui profil: {error}', {'error': error}),
+        error: true,
+      );
+    }
+  }
+
+  Future<void> _changeProfilePhoto() async {
+    final auth = context.read<AuthRepository>();
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1200,
+      );
+      if (picked == null || !mounted) return;
+
+      final documents = await getApplicationDocumentsDirectory();
+      final profileDirectory = Directory(
+        path.join(documents.path, 'profile_photos'),
+      );
+      await profileDirectory.create(recursive: true);
+      final extension = path.extension(picked.path);
+      final filename =
+          'profile_${widget.user.email.hashCode}_${DateTime.now().millisecondsSinceEpoch}'
+          '${extension.isEmpty ? '.jpg' : extension}';
+      final savedFile = await File(
+        picked.path,
+      ).copy(path.join(profileDirectory.path, filename));
+
+      await auth.updateProfile(
+        email: widget.user.email,
+        name: _displayName,
+        profileImagePath: savedFile.path,
+      );
+      if (!mounted) return;
+      setState(() => _profileImagePath = savedFile.path);
+      widget.onProfileUpdated?.call(_profileUser);
+      showSnack(context, context.tr('Profil berhasil diperbarui'));
+    } catch (error) {
+      if (!mounted) return;
+      showSnack(
+        context,
+        context.tr('Gagal memperbarui profil: {error}', {'error': error}),
+        error: true,
+      );
+    }
   }
 
   Future<void> _loadPrefs() async {
@@ -116,7 +211,7 @@ class _ProfileTabState extends State<ProfileTab>
 
   void _showMemberCard() {
     HapticFeedback.selectionClick();
-    final user = widget.user;
+    final user = _profileUser;
     final memberCode =
         'PK-${user.isPhotographer ? 'FG' : 'RN'}-${user.email.hashCode.abs().toString().padLeft(6, '0').substring(0, 6)}';
 
@@ -426,7 +521,7 @@ class _ProfileTabState extends State<ProfileTab>
 
   @override
   Widget build(BuildContext context) {
-    final user = widget.user;
+    final user = _profileUser;
     final surface = AppColors.surfaceOf(context);
     final line = AppColors.lineOf(context);
 
@@ -450,6 +545,8 @@ class _ProfileTabState extends State<ProfileTab>
               onAvatarTapCancel: () => setState(() => _avatarPressed = false),
               onCopyEmail: () => _copyText(user.email, isEmail: true),
               onOpenQr: _showMemberCard,
+              onChangePhoto: _changeProfilePhoto,
+              onEditName: _editName,
             ),
           ),
 
@@ -557,6 +654,74 @@ class _ProfileTabState extends State<ProfileTab>
   }
 }
 
+class _EditProfileNameDialog extends StatefulWidget {
+  final String initialName;
+
+  const _EditProfileNameDialog({required this.initialName});
+
+  @override
+  State<_EditProfileNameDialog> createState() => _EditProfileNameDialogState();
+}
+
+class _EditProfileNameDialogState extends State<_EditProfileNameDialog> {
+  late final TextEditingController _controller;
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.tr('Edit nama')),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          maxLength: 60,
+          decoration: InputDecoration(
+            labelText: context.tr('Nama lengkap'),
+            border: const OutlineInputBorder(),
+          ),
+          validator: (value) {
+            final trimmed = value?.trim() ?? '';
+            if (trimmed.isEmpty) return context.tr('Nama wajib diisi');
+            if (trimmed.length < 3) {
+              return context.tr('Nama minimal 3 karakter');
+            }
+            return null;
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.tr('Batal')),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState?.validate() ?? false) {
+              Navigator.pop(context, _controller.text.trim());
+            }
+          },
+          child: Text(context.tr('Simpan')),
+        ),
+      ],
+    );
+  }
+}
+
 class _SimpleProfileHeader extends StatelessWidget {
   final SessionUser user;
   final bool avatarPressed;
@@ -566,6 +731,8 @@ class _SimpleProfileHeader extends StatelessWidget {
   final VoidCallback onAvatarTapCancel;
   final VoidCallback onCopyEmail;
   final VoidCallback onOpenQr;
+  final VoidCallback onChangePhoto;
+  final VoidCallback onEditName;
 
   const _SimpleProfileHeader({
     required this.user,
@@ -576,6 +743,8 @@ class _SimpleProfileHeader extends StatelessWidget {
     required this.onAvatarTapCancel,
     required this.onCopyEmail,
     required this.onOpenQr,
+    required this.onChangePhoto,
+    required this.onEditName,
   });
 
   @override
@@ -603,61 +772,114 @@ class _SimpleProfileHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          GestureDetector(
-            onTapDown: (_) => onAvatarTapDown(),
-            onTapUp: (_) => onAvatarTapUp(),
-            onTapCancel: onAvatarTapCancel,
-            child: AnimatedScale(
-              scale: avatarPressed ? 0.90 : 1.0,
-              duration: const Duration(milliseconds: 140),
-              curve: Curves.easeOutBack,
-              child: Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFFF8A5B), AppColors.primary],
-                  ),
-                ),
-                child: CircleAvatar(
-                  radius: 30,
-                  backgroundColor: surface,
-                  child: CircleAvatar(
-                    radius: 27.5,
-                    backgroundColor: AppColors.isDark(context)
-                        ? AppColors.primary
-                        : AppColors.ink,
-                    child: Text(
-                      user.initials,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        letterSpacing: -0.5,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              GestureDetector(
+                onTapDown: (_) => onAvatarTapDown(),
+                onTapUp: (_) => onAvatarTapUp(),
+                onTapCancel: onAvatarTapCancel,
+                child: AnimatedScale(
+                  scale: avatarPressed ? 0.90 : 1.0,
+                  duration: const Duration(milliseconds: 140),
+                  curve: Curves.easeOutBack,
+                  child: Container(
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFFF8A5B), AppColors.primary],
+                      ),
+                    ),
+                    child: CircleAvatar(
+                      radius: 30,
+                      backgroundColor: surface,
+                      child: ClipOval(
+                        child: user.profileImagePath == null
+                            ? CircleAvatar(
+                                radius: 27.5,
+                                backgroundColor: AppColors.isDark(context)
+                                    ? AppColors.primary
+                                    : AppColors.ink,
+                                child: Text(
+                                  user.initials,
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    letterSpacing: -0.5,
+                                  ),
+                                ),
+                              )
+                            : NetImage(
+                                user.profileImagePath!,
+                                width: 55,
+                                height: 55,
+                                fit: BoxFit.cover,
+                              ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
+              Positioned(
+                right: -3,
+                bottom: -3,
+                child: Tooltip(
+                  message: context.tr('Ganti foto profil'),
+                  child: Material(
+                    color: AppColors.primary,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onChangePhoto,
+                      child: const Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(
+                          Icons.camera_alt_rounded,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  user.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18.5,
-                    fontWeight: FontWeight.w900,
-                    color: ink,
-                    letterSpacing: -0.3,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        user.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18.5,
+                          fontWeight: FontWeight.w900,
+                          color: ink,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: context.tr('Edit nama'),
+                        onPressed: onEditName,
+                        icon: Icon(Icons.edit_rounded, size: 16, color: muted),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 InkWell(

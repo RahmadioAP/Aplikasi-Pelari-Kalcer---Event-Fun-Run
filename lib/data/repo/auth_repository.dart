@@ -15,7 +15,8 @@ class AuthRepository {
   final AuthLocalDataSource _local;
   AuthRepository(this._local);
 
-  String _hash(String pw) => sha256.convert(utf8.encode('pelari_kalcer::$pw')).toString();
+  String _hash(String pw) =>
+      sha256.convert(utf8.encode('pelari_kalcer::$pw')).toString();
 
   Future<UserModel> signUp({
     required String name,
@@ -43,8 +44,28 @@ class AuthRepository {
       throw Exception('Email atau kata sandi salah.');
     }
     await SessionManager.saveSession(
-        email: user.email, name: user.fullName, role: user.role);
+      email: user.email,
+      name: user.fullName,
+      role: user.role,
+      profileImagePath: user.profileImagePath,
+    );
     return user;
+  }
+
+  Future<void> updateProfile({
+    required String email,
+    required String name,
+    String? profileImagePath,
+  }) async {
+    await _local.updateProfile(
+      email: email,
+      name: name,
+      profileImagePath: profileImagePath,
+    );
+    await SessionManager.updateProfile(
+      name: name,
+      profileImagePath: profileImagePath,
+    );
   }
 }
 
@@ -54,7 +75,12 @@ class SessionRepository {
   Future<SessionUser?> currentUser() async {
     final m = await SessionManager.currentUser();
     if (m == null) return null;
-    return SessionUser(email: m['email']!, name: m['name']!, role: m['role']!);
+    return SessionUser(
+      email: m['email']!,
+      name: m['name']!,
+      role: m['role']!,
+      profileImagePath: m['profileImagePath'],
+    );
   }
 
   Future<void> setRole(String role) => SessionManager.setRole(role);
@@ -64,7 +90,10 @@ class SessionRepository {
 
   Future<void> saveRememberMe(bool remember, String email, String password) =>
       SessionManager.saveRememberMe(
-          rememberMe: remember, email: email, password: password);
+        rememberMe: remember,
+        email: email,
+        password: password,
+      );
 
   Future<Map<String, String>?> rememberedCredentials() =>
       SessionManager.rememberedCredentials();

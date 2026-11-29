@@ -21,6 +21,17 @@ class RunnerShell extends StatefulWidget {
 
 class _RunnerShellState extends State<RunnerShell> {
   int _index = 0;
+  late SessionUser _user;
+
+  @override
+  void initState() {
+    super.initState();
+    _user = widget.user;
+  }
+
+  void _onProfileUpdated(SessionUser user) {
+    setState(() => _user = user);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,19 +39,17 @@ class _RunnerShellState extends State<RunnerShell> {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => EventsCubit(repo)..load()),
-        BlocProvider(
-          create: (_) => TicketsCubit(repo, widget.user.email)..load(),
-        ),
+        BlocProvider(create: (_) => TicketsCubit(repo, _user.email)..load()),
       ],
       child: Scaffold(
         body: IndexedStack(
           index: _index,
           children: [
-            EventsTab(user: widget.user),
-            PhotosTab(user: widget.user),
+            EventsTab(user: _user),
+            PhotosTab(user: _user),
             RunTrackerTab(active: _index == 2),
-            TicketsTab(user: widget.user),
-            ProfileTab(user: widget.user),
+            TicketsTab(user: _user),
+            ProfileTab(user: _user, onProfileUpdated: _onProfileUpdated),
           ],
         ),
         bottomNavigationBar: InteractiveNavBar(

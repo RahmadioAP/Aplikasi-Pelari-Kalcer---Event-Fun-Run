@@ -28,6 +28,17 @@ class _PhotographerShellState extends State<PhotographerShell> {
 
   // Foto dari kamera yang menunggu untuk diunggah
   List<File> _pendingCameraFiles = [];
+  late SessionUser _user;
+
+  @override
+  void initState() {
+    super.initState();
+    _user = widget.user;
+  }
+
+  void _onProfileUpdated(SessionUser user) {
+    setState(() => _user = user);
+  }
 
   Future<void> _onNavTap(int i) async {
     if (i == 1) {
@@ -61,14 +72,14 @@ class _PhotographerShellState extends State<PhotographerShell> {
   Widget build(BuildContext context) {
     final repo = context.read<PelariKalcerRepository>();
     return BlocProvider(
-      create: (_) => PhotographerCubit(repo, widget.user.email)..load(),
+      create: (_) => PhotographerCubit(repo, _user.email)..load(),
       child: Scaffold(
         body: IndexedStack(
           index: _stackIndex,
           children: [
-            DashboardTab(user: widget.user),
+            DashboardTab(user: _user),
             UploadTab(
-              user: widget.user,
+              user: _user,
               pendingCameraFiles: _pendingCameraFiles,
               onCameraFilesConsumed: () =>
                   setState(() => _pendingCameraFiles = []),
@@ -77,7 +88,7 @@ class _PhotographerShellState extends State<PhotographerShell> {
                 _stackIndex = 0;
               }),
             ),
-            ProfileTab(user: widget.user),
+            ProfileTab(user: _user, onProfileUpdated: _onProfileUpdated),
           ],
         ),
         bottomNavigationBar: InteractiveNavBar(

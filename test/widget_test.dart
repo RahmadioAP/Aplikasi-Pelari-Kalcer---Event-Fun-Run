@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pelari_kalcer/core/localization/app_localizations.dart';
 import 'package:pelari_kalcer/core/utils/format.dart';
+import 'package:pelari_kalcer/data/local/session_manager.dart';
 import 'package:pelari_kalcer/data/model/user_model.dart';
 import 'package:pelari_kalcer/data/repo/mock_pelari_kalcer_repository.dart';
 
@@ -44,6 +45,28 @@ void main() {
     const u = SessionUser(email: 'a@b.c', name: 'Raka Pratama', role: 'runner');
     expect(u.initials, 'RP');
   });
+
+  test(
+    'profil pengguna tersimpan di sesi dan nama tetap dapat diperbarui',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      await SessionManager.saveSession(
+        email: 'raka@example.com',
+        name: 'Raka Pratama',
+        role: 'runner',
+      );
+
+      await SessionManager.updateProfile(
+        name: 'Raka Baru',
+        profileImagePath: '/profile_photos/raka.jpg',
+      );
+      await SessionManager.updateProfile(name: 'Raka Final');
+
+      final user = await SessionManager.currentUser();
+      expect(user?['name'], 'Raka Final');
+      expect(user?['profileImagePath'], '/profile_photos/raka.jpg');
+    },
+  );
 
   test('mock: foto BIB 1001 ditemukan di event lampau', () async {
     final repo = MockPelariKalcerRepository();

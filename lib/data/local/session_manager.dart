@@ -6,6 +6,7 @@ class SessionManager {
   static const _email = 'logged_in_email';
   static const _name = 'logged_in_name';
   static const _role = 'logged_in_role';
+  static const _profileImagePath = 'logged_in_profile_image_path';
   static const _onboarded = 'onboarding_done';
   static const _remember = 'remember_me';
   static const _rememberEmail = 'remembered_email';
@@ -17,17 +18,38 @@ class SessionManager {
     required String email,
     required String name,
     required String role,
+    String? profileImagePath,
   }) async {
     final p = await SharedPreferences.getInstance();
     await p.setBool(_loggedIn, true);
     await p.setString(_email, email);
     await p.setString(_name, name);
     await p.setString(_role, role);
+    if (profileImagePath == null) {
+      await p.remove(_profileImagePath);
+    } else {
+      await p.setString(_profileImagePath, profileImagePath);
+    }
   }
 
   static Future<void> setRole(String role) async {
     final p = await SharedPreferences.getInstance();
     await p.setString(_role, role);
+  }
+
+  static Future<void> updateProfile({
+    required String name,
+    String? profileImagePath,
+  }) async {
+    final p = await SharedPreferences.getInstance();
+    if (!await p.setString(_name, name)) {
+      throw StateError('The profile name could not be saved.');
+    }
+    if (profileImagePath != null) {
+      if (!await p.setString(_profileImagePath, profileImagePath)) {
+        throw StateError('The profile photo could not be saved.');
+      }
+    }
   }
 
   static Future<bool> isLoggedIn() async {
@@ -40,11 +62,16 @@ class SessionManager {
     if (!(p.getBool(_loggedIn) ?? false)) return null;
     final email = p.getString(_email);
     if (email == null) return null;
-    return {
+    final user = {
       'email': email,
       'name': p.getString(_name) ?? email,
       'role': p.getString(_role) ?? 'runner',
     };
+    final profileImagePath = p.getString(_profileImagePath);
+    if (profileImagePath != null) {
+      user['profileImagePath'] = profileImagePath;
+    }
+    return user;
   }
 
   static Future<void> logout() async {
@@ -53,6 +80,7 @@ class SessionManager {
     await p.remove(_email);
     await p.remove(_name);
     await p.remove(_role);
+    await p.remove(_profileImagePath);
   }
 
   static Future<bool> hasSeenOnboarding() async {

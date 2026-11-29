@@ -153,6 +153,12 @@ const _englishTranslations = <String, String>{
   'Lokasi digunakan untuk merekam rute lari selama sesi berlangsung.':
       'Your location is used to record your route during this run.',
   'Profile': 'Profile',
+  'Edit nama': 'Edit name',
+  'Ganti foto profil': 'Change profile photo',
+  'Simpan': 'Save',
+  'Nama wajib diisi': 'Name is required',
+  'Profil berhasil diperbarui': 'Profile updated',
+  'Gagal memperbarui profil: {error}': 'Could not update profile: {error}',
   'Reset': 'Reset',
   'Cari event, kota, lokasi...': 'Search events, city, location...',
   'Semua': 'All',
