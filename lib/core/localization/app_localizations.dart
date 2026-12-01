@@ -259,7 +259,9 @@ const _englishTranslations = <String, String>{
   'Harga harus antara {min} dan {max}.':
       'Price must be between {min} and {max}.',
   '{count} foto berhasil diunggah.': '{count} photos uploaded successfully.',
-  'Foto {count} tersimpan ✓': 'Photo {count} saved ✓',
+  'Foto {count} tersimpan di Galeri ✓': 'Photo {count} saved to Gallery ✓',
+  'Foto tersimpan di aplikasi, tetapi gagal ditambahkan ke Galeri: {error}':
+      'Photo saved in the app, but could not be added to Gallery: {error}',
   'Gagal memotret: {error}': 'Could not take photo: {error}',
   'Mempersiapkan kamera…': 'Preparing camera…',
   'Buka Pengaturan': 'Open Settings',

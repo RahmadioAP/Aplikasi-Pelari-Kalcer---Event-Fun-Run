@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -221,6 +222,16 @@ class _CameraScreenState extends State<CameraScreen>
       final dest = File(p.join(destDir.path, fileName));
       await sourceFile.copy(dest.path);
 
+      Object? galleryError;
+      try {
+        await Gal.putImageBytes(
+          await dest.readAsBytes(),
+          name: p.basenameWithoutExtension(fileName),
+        );
+      } catch (error) {
+        galleryError = error;
+      }
+
       if (mounted) {
         setState(() {
           _captured.add(dest);
@@ -229,11 +240,16 @@ class _CameraScreenState extends State<CameraScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              context.tr('Foto {count} tersimpan ✓', {
-                'count': _captured.length,
-              }),
+              galleryError == null
+                  ? context.tr('Foto {count} tersimpan di Galeri ✓', {
+                      'count': _captured.length,
+                    })
+                  : context.tr(
+                      'Foto tersimpan di aplikasi, tetapi gagal ditambahkan ke Galeri: {error}',
+                      {'error': galleryError},
+                    ),
             ),
-            duration: const Duration(seconds: 1),
+            duration: Duration(seconds: galleryError == null ? 1 : 4),
             behavior: SnackBarBehavior.floating,
           ),
         );

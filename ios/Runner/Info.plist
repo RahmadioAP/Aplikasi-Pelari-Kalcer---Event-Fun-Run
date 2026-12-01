@@ -40,7 +40,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pelari Kalcer memerlukan akses galeri agar fotografer dapat memilih foto event untuk diunggah.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Pelari Kalcer perlu menyimpan foto contoh fun run ke galeri perangkat.</string>
+	<string>Pelari Kalcer perlu menyimpan foto yang diambil kamera dan foto contoh ke galeri perangkat.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
