@@ -132,133 +132,112 @@ class _EventsTabState extends State<EventsTab>
     final dark = AppColors.isDark(context);
     final headerColors = dark
         ? (_searchFocused
-              ? const [Color(0xFFCF5A27), Color(0xFF9B3518)]
-              : const [Color(0xFFB9471D), Color(0xFF812D16)])
+              ? const [Color(0xFFBF6C26), Color(0xFF944E17)]
+              : const [Color(0xFFAB5B18), Color(0xFF743C10)])
         : (_searchFocused || _selectedCity != null
-              ? const [Color(0xFFFF9658), Color(0xFFFF6425)]
+              ? const [Color(0xFFFF9A2E), Color(0xFFF97316), AppColors.primary]
               : const [
-                  Color(0xFFFF874F),
+                  Color(0xFFFF8A00),
+                  Color(0xFFF97316),
                   AppColors.primary,
-                  Color(0xFFE94B16),
                 ]);
 
-    return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Header ────────────────────────────────────────────────────────
-          FadeTransition(
-            opacity: CurvedAnimation(
-              parent: _headerAnim,
-              curve: const Interval(0, 0.6, curve: Curves.easeOut),
-            ),
-            child: SlideTransition(
-              position:
-                  Tween<Offset>(
-                    begin: const Offset(0, -0.04),
-                    end: Offset.zero,
-                  ).animate(
-                    CurvedAnimation(
-                      parent: _headerAnim,
-                      curve: const Interval(0, 0.6, curve: Curves.easeOutCubic),
-                    ),
-                  ),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeOutCubic,
-                margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: headerColors,
-                  ),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: Colors.white.withValues(
-                      alpha: _searchFocused ? 0.42 : 0.24,
-                    ),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(
-                        alpha: dark ? 0.26 : 0.22,
-                      ),
-                      blurRadius: _searchFocused ? 26 : 18,
-                      offset: const Offset(0, 7),
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      top: -68,
-                      right: -44,
-                      child: IgnorePointer(
-                        child: Container(
-                          width: 184,
-                          height: 184,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(
-                              alpha: dark ? 0.09 : 0.12,
-                            ),
-                          ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Header ────────────────────────────────────────────────────────
+            FadeTransition(
+              opacity: CurvedAnimation(
+                parent: _headerAnim,
+                curve: const Interval(0, 0.6, curve: Curves.easeOut),
+              ),
+              child: SlideTransition(
+                position:
+                    Tween<Offset>(
+                      begin: const Offset(0, -0.04),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(
+                        parent: _headerAnim,
+                        curve: const Interval(
+                          0,
+                          0.6,
+                          curve: Curves.easeOutCubic,
                         ),
                       ),
                     ),
-                    Positioned(
-                      right: 12,
-                      bottom: 8,
-                      child: IgnorePointer(
-                        child: Icon(
-                          Icons.directions_run_rounded,
-                          size: 96,
-                          color: Colors.white.withValues(
-                            alpha: dark ? 0.07 : 0.09,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: headerColors,
+                    ),
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(28),
+                    ),
+                    border: Border.all(
+                      color: Colors.white.withValues(
+                        alpha: _searchFocused ? 0.3 : 0.16,
+                      ),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(
+                          alpha: dark ? 0.26 : 0.22,
+                        ),
+                        blurRadius: _searchFocused ? 26 : 18,
+                        offset: const Offset(0, 7),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: _EventsHeaderTrackPatternPainter(),
                           ),
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Top row: logo
-                          const PelariKalcerLogo(size: 28, light: true),
-                          const SizedBox(height: 14),
-                          // Interactive Hero Title + Quick City Shortcut
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Wrap(
-                                      children: [
-                                        Text(
-                                          context.tr('Mau '),
-                                          style: TextStyle(
-                                            fontSize: 24,
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white,
-                                            height: 1.15,
-                                            letterSpacing: -0.4,
-                                          ),
-                                        ),
-                                        ShaderMask(
-                                          shaderCallback: (bounds) =>
-                                              const LinearGradient(
-                                                colors: [
-                                                  Colors.white,
-                                                  Color(0xFFFFF0C2),
-                                                ],
-                                              ).createShader(bounds),
-                                          child: const Text(
-                                            'Fun Run',
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          MediaQuery.paddingOf(context).top + 16,
+                          16,
+                          18,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Top row: logo
+                            const PelariKalcerLogo(size: 28, light: true),
+                            const SizedBox(height: 14),
+                            // Interactive Hero Title + Quick City Shortcut
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Wrap(
+                                        children: [
+                                          Text(
+                                            context.tr('Mau '),
                                             style: TextStyle(
                                               fontSize: 24,
                                               fontWeight: FontWeight.w900,
@@ -267,310 +246,350 @@ class _EventsTabState extends State<EventsTab>
                                               letterSpacing: -0.4,
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      context.tr('kemana minggu ini?'),
-                                      style: TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
-                                        height: 1.15,
-                                        letterSpacing: -0.4,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 220),
-                                switchInCurve: Curves.easeOutBack,
-                                switchOutCurve: Curves.easeIn,
-                                transitionBuilder: (child, animation) =>
-                                    FadeTransition(
-                                      opacity: animation,
-                                      child: ScaleTransition(
-                                        scale: animation,
-                                        child: child,
-                                      ),
-                                    ),
-                                child:
-                                    _selectedCity != null ||
-                                        _searchCtrl.text.isNotEmpty
-                                    ? GestureDetector(
-                                        key: const ValueKey('reset-action'),
-                                        onTap: _clearSearch,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius: BorderRadius.circular(
-                                              12,
+                                          ShaderMask(
+                                            shaderCallback: (bounds) =>
+                                                const LinearGradient(
+                                                  colors: [
+                                                    Colors.white,
+                                                    Color(0xFFFFF0C2),
+                                                  ],
+                                                ).createShader(bounds),
+                                            child: const Text(
+                                              'Fun Run',
+                                              style: TextStyle(
+                                                fontSize: 24,
+                                                fontWeight: FontWeight.w900,
+                                                color: Colors.white,
+                                                height: 1.15,
+                                                letterSpacing: -0.4,
+                                              ),
                                             ),
                                           ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                Icons.refresh_rounded,
-                                                size: 14,
-                                                color: AppColors.primary,
-                                              ),
-                                              SizedBox(width: 4),
-                                              Text(
-                                                context.tr('Reset'),
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w700,
+                                        ],
+                                      ),
+                                      Text(
+                                        context.tr('kemana pekan ini?'),
+                                        style: TextStyle(
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.white,
+                                          height: 1.15,
+                                          letterSpacing: -0.4,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 220),
+                                  switchInCurve: Curves.easeOutBack,
+                                  switchOutCurve: Curves.easeIn,
+                                  transitionBuilder: (child, animation) =>
+                                      FadeTransition(
+                                        opacity: animation,
+                                        child: ScaleTransition(
+                                          scale: animation,
+                                          child: child,
+                                        ),
+                                      ),
+                                  child:
+                                      _selectedCity != null ||
+                                          _searchCtrl.text.isNotEmpty
+                                      ? GestureDetector(
+                                          key: const ValueKey('reset-action'),
+                                          onTap: _clearSearch,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.refresh_rounded,
+                                                  size: 14,
                                                   color: AppColors.primary,
                                                 ),
-                                              ),
-                                            ],
+                                                SizedBox(width: 4),
+                                                Text(
+                                                  context.tr('Reset'),
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppColors.primary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
+                                        )
+                                      : const SizedBox(
+                                          key: ValueKey('no-reset-action'),
+                                          width: 0,
                                         ),
-                                      )
-                                    : const SizedBox(
-                                        key: ValueKey('no-reset-action'),
-                                        width: 0,
-                                      ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          // Interactive Quick City Selector
-                          SizedBox(
-                            height: 32,
-                            child: ListView(
-                              scrollDirection: Axis.horizontal,
-                              children: [
-                                for (final city in _kQuickCities)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 6),
-                                    child: _CityChip(
-                                      city: city,
-                                      selected: _selectedCity == city,
-                                      onTap: () => _selectCity(city),
-                                    ),
-                                  ),
+                                ),
                               ],
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Interactive Search Field with Focus Glow & Clear Button
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutCubic,
-                            decoration: BoxDecoration(
-                              color: surface,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: _searchFocused
-                                    ? AppColors.primary
-                                    : line,
-                                width: _searchFocused ? 1.5 : 1,
-                              ),
-                              boxShadow: _searchFocused
-                                  ? [
-                                      BoxShadow(
-                                        color: AppColors.primary.withValues(
-                                          alpha: 0.16,
-                                        ),
-                                        blurRadius: 14,
-                                        offset: const Offset(0, 4),
+                            const SizedBox(height: 12),
+                            // Interactive Quick City Selector
+                            SizedBox(
+                              height: 32,
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                children: [
+                                  for (final city in _kQuickCities)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: _CityChip(
+                                        city: city,
+                                        selected: _selectedCity == city,
+                                        onTap: () => _selectCity(city),
                                       ),
-                                    ]
-                                  : (AppColors.isDark(context)
-                                        ? null
-                                        : [
-                                            BoxShadow(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.04,
-                                              ),
-                                              blurRadius: 12,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ]),
+                                    ),
+                                ],
+                              ),
                             ),
-                            child: TextField(
-                              controller: _searchCtrl,
-                              focusNode: _searchFocus,
-                              onChanged: _onSearch,
-                              style: TextStyle(
-                                color: ink,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w500,
+                            const SizedBox(height: 12),
+                            // Interactive Search Field with Focus Glow & Clear Button
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeOutCubic,
+                              decoration: BoxDecoration(
+                                color: surface,
+                                borderRadius: BorderRadius.circular(28),
+                                border: Border.all(
+                                  color: _searchFocused
+                                      ? AppColors.primary
+                                      : line,
+                                  width: _searchFocused ? 1.5 : 1,
+                                ),
+                                boxShadow: _searchFocused
+                                    ? [
+                                        BoxShadow(
+                                          color: AppColors.primary.withValues(
+                                            alpha: 0.16,
+                                          ),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ]
+                                    : (AppColors.isDark(context)
+                                          ? null
+                                          : [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.04,
+                                                ),
+                                                blurRadius: 12,
+                                                offset: const Offset(0, 4),
+                                              ),
+                                            ]),
                               ),
-                              decoration: InputDecoration(
-                                hintText: context.tr(
-                                  'Cari event, kota, lokasi...',
+                              child: TextField(
+                                controller: _searchCtrl,
+                                focusNode: _searchFocus,
+                                onChanged: _onSearch,
+                                style: TextStyle(
+                                  color: ink,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w500,
                                 ),
-                                hintStyle: TextStyle(
-                                  color: muted,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                                prefixIcon: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 180),
-                                  transitionBuilder: (child, animation) =>
-                                      ScaleTransition(
-                                        scale: animation,
-                                        child: child,
-                                      ),
-                                  child: Icon(
-                                    _searchFocused
-                                        ? Icons.search_rounded
-                                        : Icons.travel_explore_rounded,
-                                    key: ValueKey(_searchFocused),
-                                    color: _searchFocused
-                                        ? AppColors.primary
-                                        : muted,
-                                    size: 22,
+                                decoration: InputDecoration(
+                                  hintText: context.tr(
+                                    'Cari event, kota, lokasi...',
+                                  ),
+                                  hintStyle: TextStyle(
+                                    color: muted,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                  prefixIcon: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 180),
+                                    transitionBuilder: (child, animation) =>
+                                        ScaleTransition(
+                                          scale: animation,
+                                          child: child,
+                                        ),
+                                    child: Icon(
+                                      _searchFocused
+                                          ? Icons.search_rounded
+                                          : Icons.travel_explore_rounded,
+                                      key: ValueKey(_searchFocused),
+                                      color: _searchFocused
+                                          ? AppColors.primary
+                                          : muted,
+                                      size: 22,
+                                    ),
+                                  ),
+                                  suffixIcon: _searchCtrl.text.isNotEmpty
+                                      ? IconButton(
+                                          onPressed: _clearSearch,
+                                          icon: Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                            color: muted,
+                                          ),
+                                        )
+                                      : null,
+                                  border: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 14,
                                   ),
                                 ),
-                                suffixIcon: _searchCtrl.text.isNotEmpty
-                                    ? IconButton(
-                                        onPressed: _clearSearch,
-                                        icon: Icon(
-                                          Icons.close_rounded,
-                                          size: 18,
-                                          color: muted,
-                                        ),
-                                      )
-                                    : null,
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 14,
-                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 14),
+            const SizedBox(height: 14),
 
-          // ── Distance Filter Chips ─────────────────────────────────────────
-          FadeTransition(
-            opacity: CurvedAnimation(
-              parent: _headerAnim,
-              curve: const Interval(0.2, 0.75, curve: Curves.easeOut),
-            ),
-            child: SizedBox(
-              height: 38,
-              child: BlocBuilder<EventsCubit, Load<List<RunEvent>>>(
-                builder: (context, _) {
-                  return ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    children: [
-                      for (final o in _kDistanceFilters)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: _FilterPill(
-                            label: context.tr(o.$1),
-                            selected: cubit.distance == o.$2,
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              cubit.setDistance(o.$2);
-                            },
-                          ),
-                        ),
-                    ],
-                  );
-                },
+            // ── Distance Filter Chips ─────────────────────────────────────────
+            FadeTransition(
+              opacity: CurvedAnimation(
+                parent: _headerAnim,
+                curve: const Interval(0.2, 0.75, curve: Curves.easeOut),
+              ),
+              child: SizedBox(
+                height: 54,
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: line),
+                    boxShadow: dark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                  ),
+                  child: Center(
+                    child: SizedBox(
+                      height: 38,
+                      child: BlocBuilder<EventsCubit, Load<List<RunEvent>>>(
+                        builder: (context, _) {
+                          return ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            children: [
+                              for (final o in _kDistanceFilters)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: _FilterPill(
+                                    label: context.tr(o.$1),
+                                    selected: cubit.distance == o.$2,
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      cubit.setDistance(o.$2);
+                                    },
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
 
-          // ── Event List ────────────────────────────────────────────────────
-          Expanded(
-            child: BlocBuilder<EventsCubit, Load<List<RunEvent>>>(
-              builder: (context, s) => loadView<List<RunEvent>>(
-                s,
-                onRetry: cubit.load,
-                isEmpty: (d) => d.isEmpty,
-                emptyText:
-                    'Event tidak ditemukan.\nCoba kata kunci atau jarak lain.',
-                emptyIcon: Icons.search_off_rounded,
-                builder: (events) {
-                  // Split upcoming vs past
-                  final upcoming = events.where((e) => !e.isPast).toList();
-                  final past = events.where((e) => e.isPast).toList();
+            // ── Event List ────────────────────────────────────────────────────
+            Expanded(
+              child: BlocBuilder<EventsCubit, Load<List<RunEvent>>>(
+                builder: (context, s) => loadView<List<RunEvent>>(
+                  s,
+                  onRetry: cubit.load,
+                  isEmpty: (d) => d.isEmpty,
+                  emptyText:
+                      'Event tidak ditemukan.\nCoba kata kunci atau jarak lain.',
+                  emptyIcon: Icons.search_off_rounded,
+                  builder: (events) {
+                    // Split upcoming vs past
+                    final upcoming = events.where((e) => !e.isPast).toList();
+                    final past = events.where((e) => e.isPast).toList();
 
-                  return RefreshIndicator(
-                    color: AppColors.primary,
-                    onRefresh: cubit.load,
-                    child: CustomScrollView(
-                      slivers: [
-                        if (upcoming.isNotEmpty) ...[
-                          _SectionHeader(
-                            label: context.tr('Event Mendatang'),
-                            count: upcoming.length,
-                          ),
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (_, i) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 14),
-                                  child: _EventCard(
-                                    event: upcoming[i],
-                                    onTap: () => _openDetail(
-                                      context,
-                                      upcoming[i],
-                                      cubit,
+                    return RefreshIndicator(
+                      color: AppColors.primary,
+                      onRefresh: cubit.load,
+                      child: CustomScrollView(
+                        slivers: [
+                          if (upcoming.isNotEmpty) ...[
+                            _SectionHeader(
+                              label: context.tr('Event Mendatang'),
+                              count: upcoming.length,
+                            ),
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (_, i) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 14),
+                                    child: _EventCard(
+                                      event: upcoming[i],
+                                      onTap: () => _openDetail(
+                                        context,
+                                        upcoming[i],
+                                        cubit,
+                                      ),
                                     ),
                                   ),
+                                  childCount: upcoming.length,
                                 ),
-                                childCount: upcoming.length,
                               ),
                             ),
-                          ),
-                        ],
-                        if (past.isNotEmpty) ...[
-                          _SectionHeader(
-                            label: context.tr('Event Selesai'),
-                            count: past.length,
-                            muted: true,
-                          ),
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (_, i) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 14),
-                                  child: _EventCard(
-                                    event: past[i],
-                                    onTap: () =>
-                                        _openDetail(context, past[i], cubit),
-                                    dim: true,
+                          ],
+                          if (past.isNotEmpty) ...[
+                            _SectionHeader(
+                              label: context.tr('Event Selesai'),
+                              count: past.length,
+                              muted: true,
+                            ),
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (_, i) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 14),
+                                    child: _EventCard(
+                                      event: past[i],
+                                      onTap: () =>
+                                          _openDetail(context, past[i], cubit),
+                                      dim: true,
+                                    ),
                                   ),
+                                  childCount: past.length,
                                 ),
-                                childCount: past.length,
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
-                    ),
-                  );
-                },
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -590,6 +609,65 @@ class _EventsTabState extends State<EventsTab>
       ),
     );
   }
+}
+
+class _EventsHeaderTrackPatternPainter extends CustomPainter {
+  const _EventsHeaderTrackPatternPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          Colors.white.withValues(alpha: 0.02),
+          Colors.white.withValues(alpha: 0.18),
+          Colors.white.withValues(alpha: 0.52),
+        ],
+        stops: const [0, 0.38, 1],
+      ).createShader(Offset.zero & size)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.3
+      ..strokeCap = StrokeCap.round;
+
+    final radius = size.height * 0.16;
+    for (var lane = 0; lane < 7; lane++) {
+      var x = -radius * 2 + lane * 7.0 + size.width * 0.18;
+      var turnsDown = true;
+      final path = Path()..moveTo(x, -radius);
+
+      while (x < size.width + radius * 2) {
+        final nextX = x + radius * 2;
+        if (turnsDown) {
+          path
+            ..lineTo(x, size.height - radius)
+            ..cubicTo(
+              x,
+              size.height + radius,
+              nextX,
+              size.height + radius,
+              nextX,
+              size.height - radius,
+            );
+        } else {
+          path
+            ..lineTo(x, radius)
+            ..cubicTo(x, -radius, nextX, -radius, nextX, radius);
+        }
+
+        x = nextX;
+        turnsDown = !turnsDown;
+      }
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _EventsHeaderTrackPatternPainter oldDelegate) =>
+      false;
 }
 
 // ─── Section Header ───────────────────────────────────────────────────────────
@@ -1107,10 +1185,6 @@ class _CityChipState extends State<_CityChip> {
 
   @override
   Widget build(BuildContext context) {
-    final surface = AppColors.surfaceOf(context);
-    final line = AppColors.lineOf(context);
-    final muted = AppColors.mutedOf(context);
-
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) {
@@ -1128,11 +1202,13 @@ class _CityChipState extends State<_CityChip> {
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
             color: widget.selected
-                ? AppColors.primary.withValues(alpha: 0.14)
-                : surface,
-            borderRadius: BorderRadius.circular(14),
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: widget.selected ? AppColors.primary : line,
+              color: Colors.white.withValues(
+                alpha: widget.selected ? 0.95 : 0.34,
+              ),
               width: widget.selected ? 1.3 : 1,
             ),
           ),
@@ -1149,7 +1225,9 @@ class _CityChipState extends State<_CityChip> {
                       : Icons.location_on_rounded,
                   key: ValueKey(widget.selected),
                   size: 13,
-                  color: widget.selected ? AppColors.primary : muted,
+                  color: widget.selected
+                      ? AppColors.primary
+                      : Colors.white.withValues(alpha: 0.9),
                 ),
               ),
               const SizedBox(width: 4),
@@ -1160,7 +1238,7 @@ class _CityChipState extends State<_CityChip> {
                   fontWeight: widget.selected
                       ? FontWeight.w700
                       : FontWeight.w600,
-                  color: widget.selected ? AppColors.primary : muted,
+                  color: widget.selected ? AppColors.primary : Colors.white,
                 ),
               ),
             ],

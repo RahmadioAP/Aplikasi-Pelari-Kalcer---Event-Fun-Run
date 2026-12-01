@@ -294,7 +294,7 @@ const _englishTranslations = <String, String>{
   'FOTOGRAFER': 'PHOTOGRAPHER',
   'PELARI KALCER': 'KALCER RUNNER',
   'Mau ': 'Looking for a ',
-  'kemana minggu ini?': 'run this week?',
+  'kemana pekan ini?': 'run this week?',
   'Tentang Event': 'About this event',
   'Kategori & Harga': 'Categories & prices',
   'Rute': 'Route',
