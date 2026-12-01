@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/app_config.dart';
 import '../../core/load_cubit.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/searchable_event_dropdown.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/model/models.dart';
 import '../../data/model/user_model.dart';
@@ -303,21 +304,10 @@ class _UploadTabState extends State<UploadTab> {
                 ),
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<RunEvent>(
-                value: _event,
-                isExpanded: true,
-                decoration: fieldDecoration(
-                  'Event',
-                  icon: Icons.event_outlined,
-                ),
-                items: [
-                  for (final e in events)
-                    DropdownMenuItem(
-                      value: e,
-                      child: Text(e.name, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (e) => setState(() {
+              SearchableEventDropdown(
+                events: events,
+                selectedEvent: _event,
+                onSelected: (e) => setState(() {
                   _event = e;
                   _spot = null;
                 }),

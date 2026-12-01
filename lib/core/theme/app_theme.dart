@@ -5,6 +5,7 @@ class AppColors {
   static const primary = Color(0xFFFF5A1F);
   static const ink = Color(0xFF14213D);
   static const bg = Color(0xFFF6F7FB);
+  static const paper = Color(0xFFF7F5EF);
   static const muted = Color(0xFF6B7280);
   static const line = Color(0xFFE5E7EB);
   static const success = Color(0xFF16A34A);

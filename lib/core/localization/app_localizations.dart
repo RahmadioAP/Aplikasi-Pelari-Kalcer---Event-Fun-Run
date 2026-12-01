@@ -237,6 +237,7 @@ const _englishTranslations = <String, String>{
       'Thank you. Your report has been received.',
   'Beli foto': 'Buy photo',
   'Unggah foto': 'Upload photos',
+  'Cari dan pilih event': 'Search and select an event',
   'Etika fotografer: potret hanya di area publik event, jangan unggah foto yang merendahkan, dan hormati permintaan pelari untuk menyembunyikan foto.':
       'Photographer guidelines: take photos only in public event areas, do not upload demeaning photos, and respect runners’ requests to hide their photos.',
   'Event': 'Event',
