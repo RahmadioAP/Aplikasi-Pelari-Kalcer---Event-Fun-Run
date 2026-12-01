@@ -126,15 +126,79 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-
-    final openLabel = find.byWidgetPredicate(
-      (widget) =>
-          widget is Text &&
-          (widget.data == 'Pendaftaran dibuka' ||
-              widget.data == 'Registration open'),
-    );
     expect(find.text('Test Run'), findsOneWidget);
-    expect(openLabel, findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            (widget.data == 'Pendaftaran dibuka' ||
+                widget.data == 'Registration open'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await cubit.close();
+  });
+
+  testWidgets('sold-out upcoming events are not counted as open', (
+    tester,
+  ) async {
+    final event = RunEvent(
+      id: 'event-sold-out',
+      name: 'Sold Out Run',
+      description: '',
+      imageUrl: '',
+      date: DateTime.now().add(const Duration(days: 30)),
+      city: 'Jakarta',
+      venue: 'GBK',
+      organizer: 'Organizer',
+      routeInfo: '',
+      facilities: const [],
+      photoSpots: const ['Start'],
+      categories: [
+        RaceCategory(
+          id: 'category-sold-out',
+          name: '5K',
+          distanceKm: 5,
+          price: 100000,
+          quota: 1,
+          registered: 1,
+        ),
+      ],
+    );
+    final cubit = EventsCubit(_SingleEventRepository(event));
+    await cubit.load();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider.value(
+          value: cubit,
+          child: const Scaffold(
+            body: EventsTab(
+              user: SessionUser(
+                email: 'runner@example.com',
+                name: 'Runner',
+                role: 'runner',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sold Out Run'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            (widget.data == 'Tidak ada pendaftaran terbuka' ||
+                widget.data == 'No registrations open'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

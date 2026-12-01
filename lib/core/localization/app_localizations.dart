@@ -163,6 +163,9 @@ const _englishTranslations = <String, String>{
   'Semua': 'All',
   'Event Mendatang': 'Upcoming events',
   'Event Selesai': 'Past events',
+  'Tidak ada pendaftaran terbuka': 'No registrations open',
+  'Event tersedia untuk diikuti': 'Events available to join',
+  'Cek kembali nanti': 'Check back later',
   'Event tidak ditemukan.\nCoba kata kunci atau jarak lain.':
       'No events found.\nTry another keyword or distance.',
   'Foto tersedia': 'Photos available',

@@ -526,7 +526,10 @@ class _EventsTabState extends State<EventsTab>
                     // Split upcoming vs past
                     final upcoming = events.where((e) => !e.isPast).toList();
                     final past = events.where((e) => e.isPast).toList();
-
+                    final openRegistrationCount = upcoming.where((event) {
+                      final category = event.registrationCategory;
+                      return category != null && !category.soldOut;
+                    }).length;
                     return RefreshIndicator(
                       color: AppColors.primary,
                       onRefresh: cubit.load,
@@ -536,6 +539,8 @@ class _EventsTabState extends State<EventsTab>
                             _SectionHeader(
                               label: context.tr('Event Mendatang'),
                               count: upcoming.length,
+                              statusCount: openRegistrationCount,
+                              statusOpen: openRegistrationCount > 0,
                             ),
                             SliverPadding(
                               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -675,49 +680,132 @@ class _SectionHeader extends StatelessWidget {
   final String label;
   final int count;
   final bool muted;
+  final int? statusCount;
+  final bool statusOpen;
 
   const _SectionHeader({
     required this.label,
     required this.count,
     this.muted = false,
+    this.statusCount,
+    this.statusOpen = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final ink = AppColors.inkOf(context);
     final mutedColor = AppColors.mutedOf(context);
+    final statusColor = statusOpen ? AppColors.success : mutedColor;
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              context.tr(label),
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: muted ? mutedColor : ink,
-                letterSpacing: -0.1,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.tr(label),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: muted ? mutedColor : ink,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                ),
+                if (statusCount == null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: muted
+                          ? mutedColor.withValues(alpha: 0.12)
+                          : AppColors.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: muted ? mutedColor : AppColors.primary,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: muted
-                    ? mutedColor.withValues(alpha: 0.12)
-                    : AppColors.primary.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: muted ? mutedColor : AppColors.primary,
+            if (statusCount != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceOf(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: statusColor.withValues(alpha: 0.24),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Text(
+                        '$statusCount',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: statusColor,
+                          fontSize: 20,
+                          height: 1.1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr(
+                              statusOpen
+                                  ? 'Pendaftaran dibuka'
+                                  : 'Tidak ada pendaftaran terbuka',
+                            ),
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            context.tr(
+                              statusOpen
+                                  ? 'Event tersedia untuk diikuti'
+                                  : 'Cek kembali nanti',
+                            ),
+                            style: TextStyle(
+                              color: mutedColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),
