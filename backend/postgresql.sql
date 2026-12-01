@@ -1,6 +1,3 @@
--- Run this file while connected to the pelari_kalcer database.
--- It creates the backend tables and inserts two legacy demos plus the mock event catalogue.
-
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS users (
