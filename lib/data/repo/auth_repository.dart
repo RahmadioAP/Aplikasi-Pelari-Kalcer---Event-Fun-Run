@@ -11,9 +11,17 @@ import '../model/user_model.dart';
 /// Autentikasi backend bila Dio tersedia, atau SQLite untuk mode mock.
 /// Hash SHA-256 lokal hanya digunakan oleh mode mock; backend memakai scrypt.
 class AuthRepository {
-  final AuthLocalDataSource _local;
+  final AuthLocalDataSource? _local;
   final Dio? _dio;
   AuthRepository(this._local, {Dio? dio}) : _dio = dio;
+
+  AuthLocalDataSource get _localDataSource {
+    final local = _local;
+    if (local == null) {
+      throw StateError('Local authentication is unavailable in backend mode.');
+    }
+    return local;
+  }
 
   String _hash(String pw) =>
       sha256.convert(utf8.encode('pelari_kalcer::$pw')).toString();
@@ -37,7 +45,8 @@ class AuthRepository {
       );
       return;
     }
-    if (await _local.byEmail(mail) != null) {
+    final local = _localDataSource;
+    if (await local.byEmail(mail) != null) {
       throw Exception('Email sudah terdaftar. Silakan masuk.');
     }
     final user = UserModel(
@@ -46,7 +55,7 @@ class AuthRepository {
       passwordHash: _hash(password),
       role: role,
     );
-    await _local.insert(user);
+    await local.insert(user);
   }
 
   Future<void> signIn(String email, String password) async {
@@ -67,7 +76,7 @@ class AuthRepository {
       return;
     }
 
-    final user = await _local.byEmail(email.trim().toLowerCase());
+    final user = await _localDataSource.byEmail(email.trim().toLowerCase());
     if (user == null || user.passwordHash != _hash(password)) {
       throw Exception('Email atau kata sandi salah.');
     }
@@ -87,7 +96,7 @@ class AuthRepository {
     if (_dio case final dio?) {
       await dio.put('/auth/me', data: {'name': name});
     } else {
-      await _local.updateProfile(
+      await _localDataSource.updateProfile(
         email: email,
         name: name,
         profileImagePath: profileImagePath,

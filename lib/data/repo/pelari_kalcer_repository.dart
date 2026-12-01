@@ -1,7 +1,7 @@
 import '../model/models.dart';
 
 /// Kontrak data aplikasi. Ada dua implementasi:
-///  - MockPelariKalcerRepository   : data dummy di memori (default, tanpa server)
+///  - MockPelariKalcerRepository   : data dummy di memori (opsional, tanpa server)
 ///  - RemotePelariKalcerRepository : memanggil REST API (lihat docs/API.md)
 abstract class PelariKalcerRepository {
   Future<List<RunEvent>> getEvents({String query = '', int? distanceKm});

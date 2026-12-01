@@ -24,9 +24,11 @@ Future<void> main() async {
   await ThemeController.instance.load();
   await AppLocaleController.instance.load();
 
-  final db = await AppDatabase.instance.database;
+  final localAuthDataSource = AppConfig.useMock
+      ? AuthLocalDataSource(await AppDatabase.instance.database)
+      : null;
   final api = AppConfig.useMock ? null : ApiClient.create();
-  final authRepository = AuthRepository(AuthLocalDataSource(db), dio: api);
+  final authRepository = AuthRepository(localAuthDataSource, dio: api);
   final PelariKalcerRepository pelariKalcerRepository = AppConfig.useMock
       ? MockPelariKalcerRepository()
       : RemotePelariKalcerRepository(api!);

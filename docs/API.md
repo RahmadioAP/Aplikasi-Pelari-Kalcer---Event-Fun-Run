@@ -1,9 +1,10 @@
 # Kontrak REST API Pelari Kalcer
 
-Aplikasi memakai `RemotePelari KalcerRepository` bila dijalankan dengan:
+Aplikasi memakai `RemotePelari KalcerRepository` secara default dengan PostgreSQL
+backend yang sudah aktif. Untuk menjalankan mode mock tanpa backend, gunakan:
 
 ```
-flutter run --dart-define=USE_MOCK=false
+flutter run --dart-define=USE_MOCK=true
 ```
 
 API default lokal: `http://10.0.2.2:3000/v1` untuk Android emulator dan
