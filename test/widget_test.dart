@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart' show Image, Locale, MaterialApp;
+import 'package:flutter/material.dart'
+    show Image, Locale, MaterialApp, Scaffold, Size, SizedBox;
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pelari_kalcer/core/utils/format.dart';
@@ -7,6 +10,8 @@ import 'package:pelari_kalcer/data/local/session_manager.dart';
 import 'package:pelari_kalcer/data/model/models.dart';
 import 'package:pelari_kalcer/data/model/user_model.dart';
 import 'package:pelari_kalcer/data/repo/mock_pelari_kalcer_repository.dart';
+import 'package:pelari_kalcer/features/runner/events_tab.dart';
+import 'package:pelari_kalcer/features/runner/runner_cubits.dart';
 
 void main() {
   testWidgets('bundled event cover assets load through NetImage', (
@@ -19,6 +24,51 @@ void main() {
 
     expect(find.byType(Image), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Events header keeps its copy and animates distance selection', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final cubit = EventsCubit(_EmptyEventsRepository());
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('id'), Locale('en')],
+        home: BlocProvider.value(
+          value: cubit,
+          child: const Scaffold(
+            body: EventsTab(
+              user: SessionUser(
+                email: 'runner@example.com',
+                name: 'Runner',
+                role: 'runner',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('Mau '), findsOneWidget);
+    expect(find.text('Fun Run'), findsOneWidget);
+    expect(find.text('kemana minggu ini?'), findsOneWidget);
+    expect(find.text('Cari event, kota, lokasi...'), findsOneWidget);
+    expect(find.text('Jakarta'), findsOneWidget);
+
+    await tester.tap(find.text('5K'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(cubit.distance, 5);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await cubit.close();
   });
 
   test('English localization handles placeholders and formatting', () {
@@ -168,4 +218,11 @@ void main() {
     expect(event.name, 'Kalcer Organizer Run');
     expect(events.any((e) => e.id == event.id), isTrue);
   });
+}
+
+class _EmptyEventsRepository extends MockPelariKalcerRepository {
+  @override
+  Future<List<RunEvent>> getEvents({String query = '', int? distanceKm}) async {
+    return const [];
+  }
 }

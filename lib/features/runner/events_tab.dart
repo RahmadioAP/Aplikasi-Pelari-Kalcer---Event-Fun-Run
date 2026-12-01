@@ -129,6 +129,14 @@ class _EventsTabState extends State<EventsTab>
     final line = AppColors.lineOf(context);
     final ink = AppColors.inkOf(context);
     final muted = AppColors.mutedOf(context);
+    final dark = AppColors.isDark(context);
+    final headerColors = dark
+        ? (_searchFocused
+              ? const [Color(0xFF2C211D), Color(0xFF201A18)]
+              : const [Color(0xFF211B19), Color(0xFF181719)])
+        : (_searchFocused || _selectedCity != null
+              ? const [Color(0xFFFFF0E7), Color(0xFFFFE0CF)]
+              : const [Color(0xFFFFF8F3), Color(0xFFFFE9DE)]);
 
     return SafeArea(
       child: Column(
@@ -151,195 +159,294 @@ class _EventsTabState extends State<EventsTab>
                       curve: const Interval(0, 0.6, curve: Curves.easeOutCubic),
                     ),
                   ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: headerColors,
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(
+                      alpha: _searchFocused ? 0.3 : 0.12,
+                    ),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(
+                        alpha: dark ? 0.08 : 0.1,
+                      ),
+                      blurRadius: _searchFocused ? 26 : 18,
+                      offset: const Offset(0, 7),
+                    ),
+                  ],
+                ),
+                child: Stack(
                   children: [
-                    // Top row: logo
-                    const PelariKalcerLogo(size: 28),
-                    const SizedBox(height: 14),
-                    // Interactive Hero Title + Quick City Shortcut
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    Positioned(
+                      top: -68,
+                      right: -44,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 184,
+                          height: 184,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.primary.withValues(
+                              alpha: dark ? 0.07 : 0.08,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 12,
+                      bottom: 8,
+                      child: IgnorePointer(
+                        child: Icon(
+                          Icons.directions_run_rounded,
+                          size: 96,
+                          color: AppColors.primary.withValues(
+                            alpha: dark ? 0.055 : 0.06,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Top row: logo
+                          const PelariKalcerLogo(size: 28),
+                          const SizedBox(height: 14),
+                          // Interactive Hero Title + Quick City Shortcut
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    context.tr('Mau '),
-                                    style: TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w900,
-                                      color: ink,
-                                      height: 1.15,
-                                      letterSpacing: -0.4,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          context.tr('Mau '),
+                                          style: TextStyle(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.w900,
+                                            color: ink,
+                                            height: 1.15,
+                                            letterSpacing: -0.4,
+                                          ),
+                                        ),
+                                        ShaderMask(
+                                          shaderCallback: (bounds) =>
+                                              const LinearGradient(
+                                                colors: [
+                                                  Color(0xFFFF7A45),
+                                                  AppColors.primary,
+                                                ],
+                                              ).createShader(bounds),
+                                          child: const Text(
+                                            'Fun Run',
+                                            style: TextStyle(
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.white,
+                                              height: 1.15,
+                                              letterSpacing: -0.4,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  ShaderMask(
-                                    shaderCallback: (bounds) =>
-                                        const LinearGradient(
-                                          colors: [
-                                            Color(0xFFFF7A45),
-                                            AppColors.primary,
-                                          ],
-                                        ).createShader(bounds),
-                                    child: const Text(
-                                      'Fun Run',
+                                    Text(
+                                      context.tr('kemana minggu ini?'),
                                       style: TextStyle(
                                         fontSize: 24,
                                         fontWeight: FontWeight.w900,
-                                        color: Colors.white,
+                                        color: ink,
                                         height: 1.15,
                                         letterSpacing: -0.4,
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                context.tr('kemana minggu ini?'),
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w900,
-                                  color: ink,
-                                  height: 1.15,
-                                  letterSpacing: -0.4,
+                                  ],
                                 ),
+                              ),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 220),
+                                switchInCurve: Curves.easeOutBack,
+                                switchOutCurve: Curves.easeIn,
+                                transitionBuilder: (child, animation) =>
+                                    FadeTransition(
+                                      opacity: animation,
+                                      child: ScaleTransition(
+                                        scale: animation,
+                                        child: child,
+                                      ),
+                                    ),
+                                child:
+                                    _selectedCity != null ||
+                                        _searchCtrl.text.isNotEmpty
+                                    ? GestureDetector(
+                                        key: const ValueKey('reset-action'),
+                                        onTap: _clearSearch,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary.withValues(
+                                              alpha: 0.12,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.refresh_rounded,
+                                                size: 14,
+                                                color: AppColors.primary,
+                                              ),
+                                              SizedBox(width: 4),
+                                              Text(
+                                                context.tr('Reset'),
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.primary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                    : const SizedBox(
+                                        key: ValueKey('no-reset-action'),
+                                        width: 0,
+                                      ),
                               ),
                             ],
                           ),
-                        ),
-                        if (_selectedCity != null ||
-                            _searchCtrl.text.isNotEmpty)
-                          GestureDetector(
-                            onTap: _clearSearch,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.refresh_rounded,
-                                    size: 14,
-                                    color: AppColors.primary,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    context.tr('Reset'),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
+                          const SizedBox(height: 12),
+                          // Interactive Quick City Selector
+                          SizedBox(
+                            height: 32,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                for (final city in _kQuickCities)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: _CityChip(
+                                      city: city,
+                                      selected: _selectedCity == city,
+                                      onTap: () => _selectCity(city),
                                     ),
                                   ),
-                                ],
-                              ),
+                              ],
                             ),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    // Interactive Quick City Selector
-                    SizedBox(
-                      height: 32,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          for (final city in _kQuickCities)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: _CityChip(
-                                city: city,
-                                selected: _selectedCity == city,
-                                onTap: () => _selectCity(city),
+                          const SizedBox(height: 12),
+                          // Interactive Search Field with Focus Glow & Clear Button
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
+                            decoration: BoxDecoration(
+                              color: surface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: _searchFocused
+                                    ? AppColors.primary
+                                    : line,
+                                width: _searchFocused ? 1.5 : 1,
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    // Interactive Search Field with Focus Glow & Clear Button
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: _searchFocused ? AppColors.primary : line,
-                          width: _searchFocused ? 1.5 : 1,
-                        ),
-                        boxShadow: _searchFocused
-                            ? [
-                                BoxShadow(
-                                  color: AppColors.primary.withValues(
-                                    alpha: 0.16,
-                                  ),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ]
-                            : (AppColors.isDark(context)
-                                  ? null
-                                  : [
+                              boxShadow: _searchFocused
+                                  ? [
                                       BoxShadow(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.04,
+                                        color: AppColors.primary.withValues(
+                                          alpha: 0.16,
                                         ),
-                                        blurRadius: 12,
+                                        blurRadius: 14,
                                         offset: const Offset(0, 4),
                                       ),
-                                    ]),
-                      ),
-                      child: TextField(
-                        controller: _searchCtrl,
-                        focusNode: _searchFocus,
-                        onChanged: _onSearch,
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: context.tr('Cari event, kota, lokasi...'),
-                          hintStyle: TextStyle(
-                            color: muted,
-                            fontWeight: FontWeight.w400,
-                          ),
-                          prefixIcon: Icon(
-                            Icons.search_rounded,
-                            color: _searchFocused ? AppColors.primary : muted,
-                            size: 22,
-                          ),
-                          suffixIcon: _searchCtrl.text.isNotEmpty
-                              ? IconButton(
-                                  onPressed: _clearSearch,
-                                  icon: Icon(
-                                    Icons.close_rounded,
-                                    size: 18,
-                                    color: muted,
+                                    ]
+                                  : (AppColors.isDark(context)
+                                        ? null
+                                        : [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.04,
+                                              ),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                          ]),
+                            ),
+                            child: TextField(
+                              controller: _searchCtrl,
+                              focusNode: _searchFocus,
+                              onChanged: _onSearch,
+                              style: TextStyle(
+                                color: ink,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: context.tr(
+                                  'Cari event, kota, lokasi...',
+                                ),
+                                hintStyle: TextStyle(
+                                  color: muted,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                                prefixIcon: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 180),
+                                  transitionBuilder: (child, animation) =>
+                                      ScaleTransition(
+                                        scale: animation,
+                                        child: child,
+                                      ),
+                                  child: Icon(
+                                    _searchFocused
+                                        ? Icons.search_rounded
+                                        : Icons.travel_explore_rounded,
+                                    key: ValueKey(_searchFocused),
+                                    color: _searchFocused
+                                        ? AppColors.primary
+                                        : muted,
+                                    size: 22,
                                   ),
-                                )
-                              : null,
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
+                                ),
+                                suffixIcon: _searchCtrl.text.isNotEmpty
+                                    ? IconButton(
+                                        onPressed: _clearSearch,
+                                        icon: Icon(
+                                          Icons.close_rounded,
+                                          size: 18,
+                                          color: muted,
+                                        ),
+                                      )
+                                    : null,
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ],
@@ -584,13 +691,36 @@ class _FilterPill extends StatelessWidget {
                 ]
               : null,
         ),
-        child: Text(
-          context.tr(label),
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : ink,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              context.tr(label),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : ink,
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              child: selected
+                  ? const Padding(
+                      padding: EdgeInsets.only(left: 5),
+                      child: Icon(
+                        Icons.check_rounded,
+                        key: ValueKey('selected-distance'),
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const SizedBox(
+                      key: ValueKey('unselected-distance'),
+                      width: 0,
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -993,10 +1123,18 @@ class _CityChipState extends State<_CityChip> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.location_on_rounded,
-                size: 13,
-                color: widget.selected ? AppColors.primary : muted,
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                transitionBuilder: (child, animation) =>
+                    ScaleTransition(scale: animation, child: child),
+                child: Icon(
+                  widget.selected
+                      ? Icons.check_rounded
+                      : Icons.location_on_rounded,
+                  key: ValueKey(widget.selected),
+                  size: 13,
+                  color: widget.selected ? AppColors.primary : muted,
+                ),
               ),
               const SizedBox(width: 4),
               Text(
