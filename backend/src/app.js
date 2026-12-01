@@ -117,7 +117,7 @@ function parseJsonList(value) {
 
 async function eventJson(db, row) {
   const { rows: categories } = await db.query(`
-      SELECT id, name, distance_km AS distanceKm, price, quota, registered
+      SELECT id, name, distance_km AS "distanceKm", price, quota, registered
       FROM categories WHERE event_id = ? ORDER BY distance_km
     `, [row.id]);
 
@@ -204,7 +204,7 @@ export async function createApp({
   platformFeePercent = 10,
   corsOrigin = '*',
 } = {}) {
-  if (!db) throw new Error('createApp requires an initialized MySQL database.');
+  if (!db) throw new Error('createApp requires an initialized PostgreSQL database.');
   const uploads = resolve(uploadDir);
   await mkdir(uploads, { recursive: true });
 
@@ -476,7 +476,7 @@ export async function createApp({
         fail(400, 'Pendaftaran event ini sudah ditutup.');
       }
       const { rows: lockedCategories } = await client.query(`
-        SELECT id, event_id, name, distance_km AS distanceKm, price, quota, registered
+        SELECT id, event_id, name, distance_km AS "distanceKm", price, quota, registered
         FROM categories WHERE id = ? AND event_id = ? FOR UPDATE
       `, [categoryId, eventId]);
       const category = lockedCategories[0];
@@ -491,10 +491,10 @@ export async function createApp({
       if (duplicates[0]) fail(409, 'Kamu sudah terdaftar di event ini.');
 
       const amount = Math.min(...event.categories.map((item) => item.price));
-      const { insertId: bibId } = await client.query(
-        'INSERT INTO bib_numbers (id) VALUES (NULL)',
+      const { rows: bibNumbers } = await client.query(
+        'INSERT INTO bib_numbers DEFAULT VALUES RETURNING id',
       );
-      const bib = String(2000 + Number(bibId));
+      const bib = String(2000 + Number(bibNumbers[0].id));
       const id = randomUUID();
       const createdAt = new Date().toISOString();
       const code = `KALCER|${eventId}|${bib}|${email}`;
@@ -563,7 +563,7 @@ export async function createApp({
     const spot = String(req.query.spot ?? '').trim();
     const { rows } = await db.query(`
       SELECT * FROM photos
-      WHERE event_id = ? AND hidden = 0 AND available = 1
+      WHERE event_id = ? AND hidden = FALSE AND available = TRUE
       ORDER BY taken_at
     `, [eventId]);
     const results = await Promise.all(rows
@@ -630,7 +630,7 @@ export async function createApp({
           [id, photo.id],
         );
         await client.query(
-          'UPDATE photos SET sold_count = sold_count + 1, available = 0 WHERE id = ?',
+          'UPDATE photos SET sold_count = sold_count + 1, available = FALSE WHERE id = ?',
           [photo.id],
         );
       }
@@ -669,7 +669,7 @@ export async function createApp({
       `, [randomUUID(), photoId, email, reason, new Date().toISOString()]);
       if (reason === 'Saya ada di foto ini dan ingin foto disembunyikan') {
         await client.query(
-          'UPDATE photos SET hidden = 1 WHERE id = ?',
+          'UPDATE photos SET hidden = TRUE WHERE id = ?',
           [photoId],
         );
       }
@@ -757,7 +757,7 @@ export async function createApp({
     const email = requiredEmail(req);
     const { rows } = await db.query(`
       SELECT * FROM photos
-      WHERE photographer_email = ? AND available = 1
+      WHERE photographer_email = ? AND available = TRUE
       ORDER BY taken_at DESC
     `, [email]);
     res.json({ data: rows.map((row) => photoJson(row)) });
@@ -767,9 +767,9 @@ export async function createApp({
     const email = requiredEmail(req);
     const { rows } = await db.query(`
       SELECT
-        COUNT(*) AS totalPhotos,
-        COALESCE(SUM(sold_count), 0) AS totalSold,
-        COALESCE(SUM(sold_count * price), 0) AS grossRevenue
+        COUNT(*) AS "totalPhotos",
+        COALESCE(SUM(sold_count), 0) AS "totalSold",
+        COALESCE(SUM(sold_count * price), 0) AS "grossRevenue"
       FROM photos WHERE photographer_email = ?
     `, [email]);
     const stats = rows[0];
@@ -801,7 +801,7 @@ export async function createApp({
     const status =
       error instanceof ApiError
         ? error.status
-        : error.code === 'ER_DUP_ENTRY'
+        : isDuplicateKeyError(error)
           ? 409
           : Number.isInteger(error.status) && error.status >= 400 && error.status < 600
             ? error.status
@@ -811,7 +811,7 @@ export async function createApp({
       message:
         error instanceof ApiError
           ? error.message
-          : error.code === 'ER_DUP_ENTRY'
+          : isDuplicateKeyError(error)
             ? 'Data yang sama sudah terdaftar.'
             : status === 400
               ? 'Request tidak valid.'
@@ -824,4 +824,10 @@ export async function createApp({
   });
 
   return app;
+}
+
+function isDuplicateKeyError(error) {
+  return error.code === '23505' ||
+    error.code === 'ERR_SQLITE_CONSTRAINT_UNIQUE' ||
+    error.code === 'ERR_SQLITE_CONSTRAINT_PRIMARYKEY';
 }

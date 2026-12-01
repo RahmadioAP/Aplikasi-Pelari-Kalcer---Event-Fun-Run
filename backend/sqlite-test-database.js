@@ -110,11 +110,11 @@ export function createSqliteTestDatabase() {
   const query = async (executor, sql, params = []) => {
     const statement = sql.replace(/\s+FOR UPDATE\s*$/i, '').trim();
     const prepared = executor.prepare(statement);
-    if (/^(SELECT|WITH)\b/i.test(statement)) {
-      return { rows: prepared.all(...params), insertId: null };
+    if (/^(SELECT|WITH)\b/i.test(statement) || /\bRETURNING\b/i.test(statement)) {
+      return { rows: prepared.all(...params) };
     }
-    const result = prepared.run(...params);
-    return { rows: [], insertId: Number(result.lastInsertRowid) };
+    prepared.run(...params);
+    return { rows: [] };
   };
   const client = {
     query: (sql, params) => query(database, sql, params),

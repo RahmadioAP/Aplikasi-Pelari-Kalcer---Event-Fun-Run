@@ -69,6 +69,6 @@ Error: kembalikan status 4xx/5xx dengan body `{ "message": "teks untuk pengguna"
   sebagai `registrationPrice` untuk semua kategori. Server harus menghitung/validasi nilainya
   dari data event, bukan mempercayai nilai kiriman klien.
 - Laporan `PhotoReportReasons.hideMe` sebaiknya langsung menyembunyikan foto dari pencarian.
-- Backend contoh di `backend/` memakai MySQL, mengisi dua event demo, dan
+- Backend contoh di `backend/` memakai PostgreSQL, mengisi dua event demo, dan
   mengimplementasikan endpoint di atas. Backend ini ditujukan untuk pengembangan;
   batasan autentikasi, pembayaran simulasi, dan penyimpanan foto dijelaskan di README.

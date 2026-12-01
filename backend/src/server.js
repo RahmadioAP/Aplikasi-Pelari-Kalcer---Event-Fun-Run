@@ -36,7 +36,7 @@ function shutdown() {
     try {
       await db.close();
     } catch (error) {
-      console.error('Could not close the MySQL pool cleanly:', error);
+      console.error('Could not close the PostgreSQL pool cleanly:', error);
       process.exitCode = 1;
     }
   });
