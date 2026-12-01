@@ -31,8 +31,9 @@ npm run dev
 ```
 
 Server berjalan di `http://localhost:3000`; cek `http://localhost:3000/health`.
-Tabel PostgreSQL, termasuk `users`, dan dua event demo dibuat otomatis saat
-pertama kali dijalankan. Skema yang sama tersedia di `backend/postgresql.sql`
+Tabel PostgreSQL, termasuk `users`, dibuat otomatis. Backend menambahkan dua
+event demo lama dan 25 event dari katalog mock ke PostgreSQL tanpa menimpa event
+yang sudah ada. Skema dan seed yang sama tersedia di `backend/postgresql.sql`
 untuk impor manual. Endpoint daftar/login backend menyimpan akun ke PostgreSQL;
 kata sandi disimpan dalam bentuk hash scrypt dan sesi memakai token bearer.
 Berkas foto disimpan di `backend/uploads/`. Tes API memakai fixture SQLite sementara

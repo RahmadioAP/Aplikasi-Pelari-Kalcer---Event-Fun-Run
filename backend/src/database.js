@@ -1,4 +1,5 @@
 import pg from 'pg';
+import mockSeedEvents from './mock-events.json' with { type: 'json' };
 
 const schema = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -115,7 +116,7 @@ const schema = [
   )`,
 ];
 
-const seedEvents = [
+const legacySeedEvents = [
   {
     id: 'event-surabaya-sunrise',
     name: 'Surabaya Sunrise Fun Run',
@@ -155,6 +156,8 @@ const seedEvents = [
   },
 ];
 
+const seedEvents = [...legacySeedEvents, ...mockSeedEvents];
+
 export async function createDatabase({
   connectionString = process.env.POSTGRES_URL,
   pool,
@@ -170,14 +173,11 @@ export async function createDatabase({
 
   try {
     for (const statement of schema) await database.query(statement);
-    const { rows } = await query(database, 'SELECT COUNT(*) AS count FROM events');
-    if (Number(rows[0].count) === 0) {
-      await seedDatabase({
-        query: (sql, params) => query(database, sql, params),
-        transaction: (action) =>
-          runTransaction(database, query, action),
-      });
-    }
+    await seedDatabase({
+      query: (sql, params) => query(database, sql, params),
+      transaction: (action) =>
+        runTransaction(database, query, action),
+    });
   } catch (error) {
     await database.end();
     throw error;
@@ -220,12 +220,20 @@ function toPostgresParameters(sql) {
 async function seedDatabase(db) {
   await db.transaction(async (client) => {
     for (const event of seedEvents) {
-      const date = new Date(Date.now() + event.daysFromNow * 86400000).toISOString();
+      const date = new Date();
+      if (Number.isInteger(event.hour)) {
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() + event.daysFromNow);
+        date.setHours(event.hour, 0, 0, 0);
+      } else {
+        date.setTime(Date.now() + event.daysFromNow * 86400000);
+      }
       await client.query(`
         INSERT INTO events (
           id, name, description, image_url, date, city, venue, organizer,
           route_info, facilities, photo_spots, created_by
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (id) DO NOTHING
       `, [
         event.id,
         event.name,
@@ -245,8 +253,9 @@ async function seedDatabase(db) {
           INSERT INTO categories (
             id, event_id, name, distance_km, price, quota
           ) VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT (id) DO NOTHING
         `, [
-          `${event.id}-category-${index + 1}`,
+          category.id ?? `${event.id}-category-${index + 1}`,
           event.id,
           category.name,
           category.distanceKm,

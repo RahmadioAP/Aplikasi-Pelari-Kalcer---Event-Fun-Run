@@ -1,0 +1,1151 @@
+[
+  {
+    "id": "e1",
+    "name": "Surabaya Sunrise Fun Run",
+    "description": "Lari santai menyambut matahari terbit di jantung Kota Pahlawan. Cocok untuk pemula, keluarga, dan komunitas.",
+    "imageUrl": "assets/images/fun_run/fun_run_01.jpg",
+    "daysFromNow": 31,
+    "hour": 5,
+    "city": "Surabaya",
+    "venue": "Taman Bungkul",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Start Taman Bungkul → Jl. Raya Darmo → Jl. Diponegoro → kembali ke Taman Bungkul.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Gerbang Taman",
+      "KM 1 - Jl. Raya Darmo",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e1-3k",
+        "name": "3K Fun Run",
+        "distanceKm": 3.0,
+        "price": 95000,
+        "quota": 500
+      },
+      {
+        "id": "e1-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 125000,
+        "quota": 800
+      },
+      {
+        "id": "e1-10k",
+        "name": "10K Race",
+        "distanceKm": 10.0,
+        "price": 175000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e2",
+    "name": "Jogja Heritage Run",
+    "description": "Menyusuri jalan-jalan bersejarah Yogyakarta dengan suasana budaya yang kental.",
+    "imageUrl": "assets/images/fun_run/fun_run_02.jpg",
+    "daysFromNow": 46,
+    "hour": 5,
+    "city": "Yogyakarta",
+    "venue": "Kawasan Malioboro",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Malioboro → Keraton → Alun-Alun Utara → Tugu → Finish di Malioboro.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Malioboro",
+      "KM 2 - Alun-Alun",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e2-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 135000,
+        "quota": 700
+      },
+      {
+        "id": "e2-10k",
+        "name": "10K Race",
+        "distanceKm": 10.0,
+        "price": 185000,
+        "quota": 500
+      },
+      {
+        "id": "e2-21k",
+        "name": "21K Half Marathon",
+        "distanceKm": 21.1,
+        "price": 285000,
+        "quota": 300
+      }
+    ]
+  },
+  {
+    "id": "e3",
+    "name": "Malang Kota Dingin Run",
+    "description": "Udara sejuk, rute rimbun, dan finish dengan sarapan khas Malang.",
+    "imageUrl": "assets/images/fun_run/fun_run_03.jpg",
+    "daysFromNow": 61,
+    "hour": 6,
+    "city": "Malang",
+    "venue": "Alun-Alun Tugu",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Alun-Alun Tugu → Jl. Ijen → Jl. Semeru → Finish di Alun-Alun Tugu.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Alun-Alun Tugu",
+      "KM 1,5 - Jl. Ijen",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e3-3k",
+        "name": "3K Fun Run",
+        "distanceKm": 3.0,
+        "price": 90000,
+        "quota": 400
+      },
+      {
+        "id": "e3-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 120000,
+        "quota": 600
+      }
+    ]
+  },
+  {
+    "id": "e4",
+    "name": "Bandung Colorful Fun Run",
+    "description": "Lari penuh warna dengan color station di sepanjang rute. Bawa teman dan keluarga!",
+    "imageUrl": "assets/images/fun_run/fun_run_04.jpg",
+    "daysFromNow": 76,
+    "hour": 6,
+    "city": "Bandung",
+    "venue": "Gedung Sate",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Gedung Sate → Jl. Diponegoro → Lapangan Gasibu → Finish di Gedung Sate.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Gedung Sate",
+      "Color Station 1",
+      "Color Station 2",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e4-3k",
+        "name": "3K Fun Run",
+        "distanceKm": 3.0,
+        "price": 99000,
+        "quota": 1000
+      },
+      {
+        "id": "e4-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 129000,
+        "quota": 1000
+      }
+    ]
+  },
+  {
+    "id": "e5",
+    "name": "Jakarta Night Glow Run",
+    "description": "Lari malam dengan lampu neon dan musik live. Kenakan outfit glow terbaikmu.",
+    "imageUrl": "assets/images/fun_run/fun_run_05.jpg",
+    "daysFromNow": 91,
+    "hour": 19,
+    "city": "Jakarta",
+    "venue": "Kawasan GBK Senayan",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Plaza Tenggara GBK → Jl. Asia Afrika → Jl. Sudirman (sebagian) → Finish di GBK.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Plaza Tenggara",
+      "KM 2 - Neon Tunnel",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e5-5k",
+        "name": "5K Night Run",
+        "distanceKm": 5.0,
+        "price": 149000,
+        "quota": 1200
+      },
+      {
+        "id": "e5-10k",
+        "name": "10K Night Race",
+        "distanceKm": 10.0,
+        "price": 199000,
+        "quota": 600
+      }
+    ]
+  },
+  {
+    "id": "e6",
+    "name": "Bali Sunset Fun Run",
+    "description": "Lari sore menyusuri pantai dan menutup hari dengan matahari terbenam.",
+    "imageUrl": "assets/images/fun_run/fun_run_06.jpg",
+    "daysFromNow": 106,
+    "hour": 16,
+    "city": "Denpasar",
+    "venue": "Pantai Sanur",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Pantai Sanur → Jalur Pedestrian Pantai → Finish di Pantai Sanur.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Pantai Sanur",
+      "KM 2 - Jalur Pantai",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e6-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 155000,
+        "quota": 700
+      },
+      {
+        "id": "e6-10k",
+        "name": "10K Race",
+        "distanceKm": 10.0,
+        "price": 205000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e8",
+    "name": "Jakarta City Marathon",
+    "description": "Ajang lari jalan raya terbesar di ibu kota dengan kategori hingga Full Marathon 42K melintasi ikon Jakarta.",
+    "imageUrl": "assets/images/fun_run/fun_run_08.jpg",
+    "daysFromNow": 121,
+    "hour": 4,
+    "city": "Jakarta",
+    "venue": "Silang Monas",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Silang Monas → Jl. MH Thamrin → Jl. Sudirman → Bundaran HI → Finish di Monas.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Silang Monas",
+      "KM 10 - Bundaran HI",
+      "KM 21 - Semanggi",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e8-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 165000,
+        "quota": 1500
+      },
+      {
+        "id": "e8-10k",
+        "name": "10K City Race",
+        "distanceKm": 10.0,
+        "price": 225000,
+        "quota": 1200
+      },
+      {
+        "id": "e8-21k",
+        "name": "21K Half Marathon",
+        "distanceKm": 21.1,
+        "price": 350000,
+        "quota": 800
+      },
+      {
+        "id": "e8-42k",
+        "name": "42K Full Marathon",
+        "distanceKm": 42.2,
+        "price": 495000,
+        "quota": 500
+      }
+    ]
+  },
+  {
+    "id": "e9",
+    "name": "Bogor Botanical Trail Run",
+    "description": "Rasakan sensasi berlari di bawah kanopi pepohonan rindang dan udara pagi yang segar di Kota Hujan.",
+    "imageUrl": "assets/images/fun_run/fun_run_09.jpg",
+    "daysFromNow": 136,
+    "hour": 6,
+    "city": "Bogor",
+    "venue": "Kebun Raya Bogor",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Gerbang Utama Kebun Raya → Taman Astrid → Jalur Lingkar Kebun → Finish di Lapangan Utama.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Gerbang Utama",
+      "KM 2 - Taman Astrid",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e9-5k",
+        "name": "5K Green Run",
+        "distanceKm": 5.0,
+        "price": 130000,
+        "quota": 600
+      },
+      {
+        "id": "e9-10k",
+        "name": "10K Botanical Race",
+        "distanceKm": 10.0,
+        "price": 185000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e10",
+    "name": "Semarang Old Town 10K",
+    "description": "Lari santai menyusuri bangunan kolonial ikonik Kota Lama Semarang dengan kuliner pagi di area finish.",
+    "imageUrl": "assets/images/fun_run/fun_run_10.jpg",
+    "daysFromNow": 151,
+    "hour": 5,
+    "city": "Semarang",
+    "venue": "Kawasan Kota Lama",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Taman Srigunting → Jl. Letjen Suprapto → Jl. Pemuda → Simpang Lima → Finish Kota Lama.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Taman Srigunting",
+      "KM 3 - Gereja Blenduk",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e10-3k",
+        "name": "3K Heritage Walk/Run",
+        "distanceKm": 3.0,
+        "price": 95000,
+        "quota": 500
+      },
+      {
+        "id": "e10-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 130000,
+        "quota": 700
+      },
+      {
+        "id": "e10-10k",
+        "name": "10K Old Town Race",
+        "distanceKm": 10.0,
+        "price": 180000,
+        "quota": 500
+      }
+    ]
+  },
+  {
+    "id": "e11",
+    "name": "Bandung Highland Half Marathon",
+    "description": "Tantang stamina di rute menanjak dataran tinggi Dago dengan pemandangan lembah Bandung yang sejuk.",
+    "imageUrl": "assets/images/fun_run/fun_run_11.jpg",
+    "daysFromNow": 166,
+    "hour": 5,
+    "city": "Bandung",
+    "venue": "Taman Hutan Raya Dago",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Tahura Dago Pakar → Jl. Ir. H. Juanda → Tebing Keraton Loop → Finish Tahura Dago.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Tahura Dago",
+      "KM 7 - Tanjakan Pakar",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e11-10k",
+        "name": "10K Highland Run",
+        "distanceKm": 10.0,
+        "price": 195000,
+        "quota": 500
+      },
+      {
+        "id": "e11-21k",
+        "name": "21K Half Marathon",
+        "distanceKm": 21.1,
+        "price": 310000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e12",
+    "name": "Solo Batik Fun Run",
+    "description": "Fun run penuh kearifan lokal dengan jersey motif batik eksklusif dan panggung musik komunitas.",
+    "imageUrl": "assets/images/fun_run/fun_run_12.jpg",
+    "daysFromNow": 181,
+    "hour": 6,
+    "city": "Solo",
+    "venue": "Stadion Manahan",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Stadion Manahan → Jl. Slamet Riyadi → Gladag → kembali ke Stadion Manahan.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Stadion Manahan",
+      "KM 2 - Jl. Slamet Riyadi",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e12-3k",
+        "name": "3K Family Fun Run",
+        "distanceKm": 3.0,
+        "price": 89000,
+        "quota": 600
+      },
+      {
+        "id": "e12-5k",
+        "name": "5K Batik Run",
+        "distanceKm": 5.0,
+        "price": 119000,
+        "quota": 800
+      },
+      {
+        "id": "e12-10k",
+        "name": "10K Solo Race",
+        "distanceKm": 10.0,
+        "price": 169000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e13",
+    "name": "Makassar Losari Coastal Run",
+    "description": "Berlari menyusuri garis pantai Losari dengan semilir angin laut dan panorama Centre Point of Indonesia.",
+    "imageUrl": "assets/images/fun_run/fun_run_13.jpg",
+    "daysFromNow": 196,
+    "hour": 5,
+    "city": "Makassar",
+    "venue": "Anjungan Pantai Losari",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Anjungan Losari → Jl. Penghibur → Kawasan CPI → kembali ke Anjungan Losari.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Anjungan Losari",
+      "KM 3 - Jembatan CPI",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e13-5k",
+        "name": "5K Coastal Fun Run",
+        "distanceKm": 5.0,
+        "price": 135000,
+        "quota": 700
+      },
+      {
+        "id": "e13-10k",
+        "name": "10K Coastal Race",
+        "distanceKm": 10.0,
+        "price": 185000,
+        "quota": 500
+      },
+      {
+        "id": "e13-21k",
+        "name": "21K Half Marathon",
+        "distanceKm": 21.1,
+        "price": 290000,
+        "quota": 300
+      }
+    ]
+  },
+  {
+    "id": "e14",
+    "name": "Medan Merdeka Fun Run",
+    "description": "Lari pagi bersama komunitas pelari Sumatera Utara melintasi bangunan bersejarah di pusat Kota Medan.",
+    "imageUrl": "assets/images/fun_run/fun_run_14.jpg",
+    "daysFromNow": 211,
+    "hour": 6,
+    "city": "Medan",
+    "venue": "Lapangan Merdeka Medan",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Lapangan Merdeka → Jl. Balai Kota → Istana Maimun → kembali ke Lapangan Merdeka.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Lapangan Merdeka",
+      "KM 2 - Istana Maimun",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e14-3k",
+        "name": "3K Fun Run",
+        "distanceKm": 3.0,
+        "price": 89000,
+        "quota": 500
+      },
+      {
+        "id": "e14-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 125000,
+        "quota": 800
+      },
+      {
+        "id": "e14-10k",
+        "name": "10K City Race",
+        "distanceKm": 10.0,
+        "price": 175000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e15",
+    "name": "Palembang Ampera Bridge Run",
+    "description": "Pengalaman unik melintasi Jembatan Ampera di pagi hari dengan panorama Sungai Musi yang ikonik.",
+    "imageUrl": "assets/images/fun_run/fun_run_15.jpg",
+    "daysFromNow": 226,
+    "hour": 5,
+    "city": "Palembang",
+    "venue": "Benteng Kuto Besak",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Benteng Kuto Besak → Jembatan Ampera → Jakabaring Loop → Finish di BKB.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Benteng Kuto Besak",
+      "KM 3 - Jembatan Ampera",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e15-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 135000,
+        "quota": 700
+      },
+      {
+        "id": "e15-10k",
+        "name": "10K Musi Race",
+        "distanceKm": 10.0,
+        "price": 185000,
+        "quota": 500
+      },
+      {
+        "id": "e15-21k",
+        "name": "21K Half Marathon",
+        "distanceKm": 21.1,
+        "price": 295000,
+        "quota": 300
+      }
+    ]
+  },
+  {
+    "id": "e16",
+    "name": "Balikpapan Bay Sunset Run",
+    "description": "Lari sore santai di tepi Teluk Balikpapan sambil menikmati angin laut dan sunset Kalimantan.",
+    "imageUrl": "assets/images/fun_run/fun_run_16.jpg",
+    "daysFromNow": 241,
+    "hour": 16,
+    "city": "Balikpapan",
+    "venue": "Pantai Kemala",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Pantai Kemala → Jl. Jenderal Sudirman → Lapangan Merdeka → Finish Pantai Kemala.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Pantai Kemala",
+      "KM 2 - Tepi Teluk",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e16-5k",
+        "name": "5K Sunset Run",
+        "distanceKm": 5.0,
+        "price": 140000,
+        "quota": 600
+      },
+      {
+        "id": "e16-10k",
+        "name": "10K Bay Race",
+        "distanceKm": 10.0,
+        "price": 190000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e17",
+    "name": "Lombok Mandalika Coastal Marathon",
+    "description": "Berlari di kawasan wisata kelas dunia Mandalika dengan perpaduan lintasan aspal mulus dan bukit pantai.",
+    "imageUrl": "assets/images/fun_run/fun_run_17.jpg",
+    "daysFromNow": 256,
+    "hour": 5,
+    "city": "Lombok",
+    "venue": "Kawasan Sirkuit Mandalika",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Pertamina Mandalika Area → Pantai Kuta Mandalika → Tanjung Aan → Finish Mandalika.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Gate Mandalika",
+      "KM 10 - Pantai Kuta",
+      "KM 21 - Tanjung Aan",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e17-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 155000,
+        "quota": 800
+      },
+      {
+        "id": "e17-10k",
+        "name": "10K Race",
+        "distanceKm": 10.0,
+        "price": 215000,
+        "quota": 600
+      },
+      {
+        "id": "e17-21k",
+        "name": "21K Half Marathon",
+        "distanceKm": 21.1,
+        "price": 340000,
+        "quota": 400
+      },
+      {
+        "id": "e17-42k",
+        "name": "42K Full Marathon",
+        "distanceKm": 42.2,
+        "price": 485000,
+        "quota": 300
+      }
+    ]
+  },
+  {
+    "id": "e18",
+    "name": "Batu Apple Orchard Fun Run",
+    "description": "Fun run keluarga dengan udara pegunungan sejuk dan sajian apel segar khas Kota Wisata Batu.",
+    "imageUrl": "https://images.unsplash.com/photo-1777788613992-5f2655a97e72?w=900&h=600&fit=crop",
+    "daysFromNow": 271,
+    "hour": 6,
+    "city": "Batu",
+    "venue": "Alun-Alun Kota Batu",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Alun-Alun Batu → Jl. Panglima Sudirman → Kawasan Perkebunan → Finish Alun-Alun.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Alun-Alun Batu",
+      "KM 2 - Jalur Kebun",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e18-3k",
+        "name": "3K Family Fun Run",
+        "distanceKm": 3.0,
+        "price": 90000,
+        "quota": 500
+      },
+      {
+        "id": "e18-5k",
+        "name": "5K Highland Run",
+        "distanceKm": 5.0,
+        "price": 120000,
+        "quota": 600
+      }
+    ]
+  },
+  {
+    "id": "e19",
+    "name": "Manado Bunaken Seafront Run",
+    "description": "Rute datar di sepanjang boulevard tepi laut Manado dengan latar Pulau Manado Tua yang memukau.",
+    "imageUrl": "https://images.unsplash.com/photo-1727094141271-9bea5bc8c757?w=900&h=600&fit=crop",
+    "daysFromNow": 286,
+    "hour": 5,
+    "city": "Manado",
+    "venue": "Kawasan Megamas Boulevard",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Kawasan Megamas → Jl. Piere Tendean → Jembatan Soekarno → kembali ke Megamas.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Megamas",
+      "KM 3 - Jembatan Soekarno",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e19-5k",
+        "name": "5K Seafront Run",
+        "distanceKm": 5.0,
+        "price": 135000,
+        "quota": 600
+      },
+      {
+        "id": "e19-10k",
+        "name": "10K Boulevard Race",
+        "distanceKm": 10.0,
+        "price": 185000,
+        "quota": 450
+      },
+      {
+        "id": "e19-21k",
+        "name": "21K Half Marathon",
+        "distanceKm": 21.1,
+        "price": 295000,
+        "quota": 300
+      }
+    ]
+  },
+  {
+    "id": "e20",
+    "name": "Pontianak Equator Fun Run",
+    "description": "Berlari melintasi garis nol derajat khatulistiwa bersama ribuan pelari Kalimantan Barat.",
+    "imageUrl": "https://images.unsplash.com/photo-1781029103015-bd978c26df57?w=900&h=600&fit=crop",
+    "daysFromNow": 301,
+    "hour": 5,
+    "city": "Pontianak",
+    "venue": "Kawasan Tugu Khatulistiwa",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Tugu Khatulistiwa → Jl. Khatulistiwa → Taman Alun Kapuas → Finish Tugu.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Tugu Khatulistiwa",
+      "KM 2 - Alun Kapuas",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e20-3k",
+        "name": "3K Equator Walk/Run",
+        "distanceKm": 3.0,
+        "price": 89000,
+        "quota": 500
+      },
+      {
+        "id": "e20-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 125000,
+        "quota": 700
+      },
+      {
+        "id": "e20-10k",
+        "name": "10K Equator Race",
+        "distanceKm": 10.0,
+        "price": 175000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e21",
+    "name": "Padang Beach Breeze Run",
+    "description": "Lari santai menyusuri garis pantai Samudra Hindia dengan kuliner khas Minang di area finish.",
+    "imageUrl": "https://images.unsplash.com/photo-1758683658297-d7c2512dcb0a?w=900&h=600&fit=crop",
+    "daysFromNow": 316,
+    "hour": 6,
+    "city": "Padang",
+    "venue": "Pantai Padang (Taplau)",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Tugu IORA Pantai Padang → Jl. Samudera → Jembatan Siti Nurbaya → Finish Taplau.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Tugu IORA",
+      "KM 3 - Jembatan Siti Nurbaya",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e21-5k",
+        "name": "5K Beach Fun Run",
+        "distanceKm": 5.0,
+        "price": 129000,
+        "quota": 600
+      },
+      {
+        "id": "e21-10k",
+        "name": "10K Coastal Race",
+        "distanceKm": 10.0,
+        "price": 179000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e22",
+    "name": "Batam Barelang Bridge Half Marathon",
+    "description": "Lintasan ikonik melintasi Jembatan Barelang dengan panorama gugusan pulau Kepulauan Riau.",
+    "imageUrl": "https://images.unsplash.com/photo-1759674861540-afed9f86f94a?w=900&h=600&fit=crop",
+    "daysFromNow": 331,
+    "hour": 5,
+    "city": "Batam",
+    "venue": "Jembatan 1 Barelang",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Plaza Barelang → Jembatan 1 → Pulau Nipah Loop → kembali ke Jembatan 1.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Plaza Barelang",
+      "KM 5 - Tengah Jembatan",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e22-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 145000,
+        "quota": 700
+      },
+      {
+        "id": "e22-10k",
+        "name": "10K Bridge Race",
+        "distanceKm": 10.0,
+        "price": 195000,
+        "quota": 500
+      },
+      {
+        "id": "e22-21k",
+        "name": "21K Half Marathon",
+        "distanceKm": 21.1,
+        "price": 315000,
+        "quota": 350
+      }
+    ]
+  },
+  {
+    "id": "e23",
+    "name": "Samarinda Mahakam River Run",
+    "description": "Lari sore di tepian Sungai Mahakam melewati Masjid Islamic Center yang megah.",
+    "imageUrl": "https://images.unsplash.com/photo-1758506971986-b0d0edebd8d5?w=900&h=600&fit=crop",
+    "daysFromNow": 346,
+    "hour": 16,
+    "city": "Samarinda",
+    "venue": "Taman Tepian Mahakam",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Taman Tepian Mahakam → Jl. Slamet Riyadi → Islamic Center → Finish Tepian.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Tepian Mahakam",
+      "KM 2,5 - Islamic Center",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e23-5k",
+        "name": "5K River Run",
+        "distanceKm": 5.0,
+        "price": 125000,
+        "quota": 600
+      },
+      {
+        "id": "e23-10k",
+        "name": "10K Mahakam Race",
+        "distanceKm": 10.0,
+        "price": 175000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e24",
+    "name": "Cirebon Keraton Heritage Run",
+    "description": "Jelajahi kawasan keraton bersejarah Cirebon sambil menikmati suasana pagi penuh kehangatan.",
+    "imageUrl": "https://images.unsplash.com/photo-1759674804375-3d0c038a0a6a?w=900&h=600&fit=crop",
+    "daysFromNow": 361,
+    "hour": 6,
+    "city": "Cirebon",
+    "venue": "Alun-Alun Kejaksan",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Alun-Alun Kejaksan → Jl. Siliwangi → Keraton Kasepuhan → Finish Kejaksan.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Kejaksan",
+      "KM 2 - Keraton Kasepuhan",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e24-3k",
+        "name": "3K Heritage Run",
+        "distanceKm": 3.0,
+        "price": 85000,
+        "quota": 500
+      },
+      {
+        "id": "e24-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 115000,
+        "quota": 700
+      },
+      {
+        "id": "e24-10k",
+        "name": "10K Cirebon Race",
+        "distanceKm": 10.0,
+        "price": 165000,
+        "quota": 400
+      }
+    ]
+  },
+  {
+    "id": "e25",
+    "name": "Jayapura Sentani Lake Marathon",
+    "description": "Lari maraton dengan panorama memukau Danau Sentani dan perbukitan hijau Cycloops.",
+    "imageUrl": "https://images.unsplash.com/photo-1594882645126-14020914d58d?w=900&h=600&fit=crop",
+    "daysFromNow": 376,
+    "hour": 5,
+    "city": "Jayapura",
+    "venue": "Dermaga Khalkote Danau Sentani",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Dermaga Khalkote → Jl. Raya Sentani → Puncak Bukit Tungku Wiri → Finish Khalkote.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Khalkote",
+      "KM 10 - Tepian Danau",
+      "KM 21 - Bukit Sentani",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e25-5k",
+        "name": "5K Lake Fun Run",
+        "distanceKm": 5.0,
+        "price": 145000,
+        "quota": 600
+      },
+      {
+        "id": "e25-10k",
+        "name": "10K Sentani Race",
+        "distanceKm": 10.0,
+        "price": 195000,
+        "quota": 450
+      },
+      {
+        "id": "e25-21k",
+        "name": "21K Half Marathon",
+        "distanceKm": 21.1,
+        "price": 310000,
+        "quota": 300
+      },
+      {
+        "id": "e25-42k",
+        "name": "42K Full Marathon",
+        "distanceKm": 42.2,
+        "price": 465000,
+        "quota": 200
+      }
+    ]
+  },
+  {
+    "id": "e7",
+    "name": "Pelari Kalcer Season Opening Run",
+    "description": "Event pembuka musim Pelari Kalcer. Foto-foto event sudah tersedia di menu Foto.",
+    "imageUrl": "assets/images/fun_run/fun_run_07.jpg",
+    "daysFromNow": -7,
+    "hour": 5,
+    "city": "Surabaya",
+    "venue": "Monumen Kapal Selam",
+    "organizer": "Pelari Kalcer Run Community",
+    "routeInfo": "Monkasel → Jl. Pemuda → Jl. Basuki Rahmat → kembali ke Monkasel.",
+    "facilities": [
+      "Jersey eksklusif",
+      "Medali finisher",
+      "Nomor BIB",
+      "Water station",
+      "Medical station",
+      "Foto dokumentasi"
+    ],
+    "photoSpots": [
+      "Start - Gerbang Utama",
+      "KM 1 - Taman",
+      "KM 2,5 - Jembatan",
+      "Finish Line"
+    ],
+    "categories": [
+      {
+        "id": "e7-3k",
+        "name": "3K Fun Run",
+        "distanceKm": 3.0,
+        "price": 85000,
+        "quota": 500
+      },
+      {
+        "id": "e7-5k",
+        "name": "5K Fun Run",
+        "distanceKm": 5.0,
+        "price": 110000,
+        "quota": 500
+      }
+    ]
+  }
+]
