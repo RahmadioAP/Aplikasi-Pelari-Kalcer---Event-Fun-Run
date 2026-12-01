@@ -12,16 +12,19 @@ lain, berikan `--dart-define=API_BASE_URL=https://api.domainmu.com/v1`.
 Panduan menjalankan backend Node.js ada di [README.md](../README.md).
 
 Semua respons JSON boleh dibungkus `{ "data": ... }` atau langsung objek/array.
-Endpoint yang butuh identitas pengguna menerima header `X-User-Email`
-(sementara; ganti ke `Authorization: Bearer <JWT>` di `ApiClient.create(token: ...)`).
-Error: kembalikan status 4xx/5xx dengan body `{ "message": "teks untuk pengguna" }`.
+Endpoint yang butuh identitas pengguna menerima token dari endpoint login melalui
+header `Authorization: Bearer <token>`. Error: kembalikan status 4xx/5xx dengan
+body `{ "message": "teks untuk pengguna" }`.
 
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/health` | Status server (di luar prefix `/v1`) |
+| POST | `/auth/register` | Body: `name, email, password, role`; membuat akun PostgreSQL |
+| POST | `/auth/login` | Body: `email, password` → `user, token` |
+| PUT | `/auth/me` | Ubah nama akun login |
 | GET | `/events?q=&distance=` | Daftar event |
-| GET | `/events/organizer/me` | Event yang dibuat penyelenggara (`X-User-Email`) |
-| POST | `/events` | Buat event (header `X-User-Email`; body berisi event dan `categories[]`) |
+| GET | `/events/organizer/me` | Event yang dibuat penyelenggara |
+| POST | `/events` | Buat event (body berisi event dan `categories[]`) |
 | PUT | `/events/{id}` | Ubah event milik penyelenggara; kategori yang punya peserta tidak dapat dihapus atau dikurangi kuotanya |
 | DELETE | `/events/{id}` | Hapus event milik penyelenggara jika belum memiliki peserta atau foto |
 | POST | `/registrations` | Body: `eventId, categoryId, registrationPrice, runnerName, jerseySize, paymentMethod` → Registration |
@@ -71,4 +74,4 @@ Error: kembalikan status 4xx/5xx dengan body `{ "message": "teks untuk pengguna"
 - Laporan `PhotoReportReasons.hideMe` sebaiknya langsung menyembunyikan foto dari pencarian.
 - Backend contoh di `backend/` memakai PostgreSQL, mengisi dua event demo, dan
   mengimplementasikan endpoint di atas. Backend ini ditujukan untuk pengembangan;
-  batasan autentikasi, pembayaran simulasi, dan penyimpanan foto dijelaskan di README.
+  batasan pembayaran simulasi dan penyimpanan foto dijelaskan di README.

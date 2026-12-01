@@ -11,6 +11,7 @@ class SessionManager {
   static const _remember = 'remember_me';
   static const _rememberEmail = 'remembered_email';
   static const _rememberPass = 'remembered_password';
+  static const _accessToken = 'access_token';
 
   static const FlutterSecureStorage _secure = FlutterSecureStorage();
 
@@ -18,6 +19,7 @@ class SessionManager {
     required String email,
     required String name,
     required String role,
+    String? accessToken,
     String? profileImagePath,
   }) async {
     final p = await SharedPreferences.getInstance();
@@ -30,7 +32,12 @@ class SessionManager {
     } else {
       await p.setString(_profileImagePath, profileImagePath);
     }
+    if (accessToken != null) {
+      await _secure.write(key: _accessToken, value: accessToken);
+    }
   }
+
+  static Future<String?> accessToken() => _secure.read(key: _accessToken);
 
   static Future<void> setRole(String role) async {
     final p = await SharedPreferences.getInstance();
@@ -81,6 +88,7 @@ class SessionManager {
     await p.remove(_name);
     await p.remove(_role);
     await p.remove(_profileImagePath);
+    await _secure.delete(key: _accessToken);
   }
 
   static Future<bool> hasSeenOnboarding() async {

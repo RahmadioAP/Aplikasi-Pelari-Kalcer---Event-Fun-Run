@@ -10,6 +10,7 @@ let server;
 let db;
 let baseUrl;
 let temporaryDirectory;
+const authTokenSecret = 'test-secret-for-pelari-kalcer-tests-32-bytes';
 
 before(async () => {
   temporaryDirectory = await mkdtemp(join(tmpdir(), 'pelari-kalcer-api-'));
@@ -17,11 +18,38 @@ before(async () => {
   const app = await createApp({
     db,
     uploadDir: join(temporaryDirectory, 'uploads'),
+    authTokenSecret,
   });
   server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
+
+async function registerAndLogin(email, role = 'runner') {
+  const registration = await fetch(`${baseUrl}/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: email.split('@')[0],
+      email,
+      password: 'TestPassword123!',
+      role,
+    }),
+  });
+  assert.equal(registration.status, 201);
+
+  const login = await fetch(`${baseUrl}/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'TestPassword123!' }),
+  });
+  assert.equal(login.status, 200);
+  const { data } = await login.json();
+  return {
+    Authorization: `Bearer ${data.token}`,
+    'Content-Type': 'application/json',
+  };
+}
 
 after(async () => {
   if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
@@ -31,12 +59,106 @@ after(async () => {
   }
 });
 
+test('accounts are stored with password hashes and authenticated with bearer tokens', async () => {
+  const email = 'auth-test@example.com';
+  const registration = await fetch(`${baseUrl}/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Auth Test',
+      email: email.toUpperCase(),
+      password: 'TestPassword123!',
+      role: 'runner',
+    }),
+  });
+  assert.equal(registration.status, 201);
+  const { data: createdUser } = await registration.json();
+  assert.equal(createdUser.email, email);
+  assert.equal('password_hash' in createdUser, false);
+
+  const { rows } = await db.query(
+    'SELECT password_hash FROM users WHERE email = ?',
+    [email],
+  );
+  assert.equal(rows.length, 1);
+  assert.notEqual(rows[0].password_hash, 'TestPassword123!');
+  assert.match(rows[0].password_hash, /^scrypt\$/);
+
+  const duplicate = await fetch(`${baseUrl}/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Duplicate User',
+      email,
+      password: 'TestPassword123!',
+      role: 'runner',
+    }),
+  });
+  assert.equal(duplicate.status, 409);
+
+  const invalidLogin = await fetch(`${baseUrl}/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'wrong-password' }),
+  });
+  assert.equal(invalidLogin.status, 401);
+
+  const login = await fetch(`${baseUrl}/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'TestPassword123!' }),
+  });
+  assert.equal(login.status, 200);
+  const { data } = await login.json();
+  assert.equal(data.user.email, email);
+  assert.equal(typeof data.token, 'string');
+
+  const protectedResponse = await fetch(`${baseUrl}/v1/registrations/me`, {
+    headers: { Authorization: `Bearer ${data.token}` },
+  });
+  assert.equal(protectedResponse.status, 200);
+
+  const profileUpdate = await fetch(`${baseUrl}/v1/auth/me`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${data.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name: 'Updated Auth Test' }),
+  });
+  assert.equal(profileUpdate.status, 200);
+  assert.equal((await profileUpdate.json()).data.name, 'Updated Auth Test');
+
+  const tokenParts = data.token.split('.');
+  tokenParts[2] =
+    `${tokenParts[2][0] === 'a' ? 'b' : 'a'}${tokenParts[2].slice(1)}`;
+  const tamperedTokenResponse = await fetch(`${baseUrl}/v1/registrations/me`, {
+    headers: { Authorization: `Bearer ${tokenParts.join('.')}` },
+  });
+  assert.equal(tamperedTokenResponse.status, 401);
+
+  const spoofedIdentity = await fetch(`${baseUrl}/v1/registrations/me`, {
+    headers: { 'X-User-Email': email },
+  });
+  assert.equal(spoofedIdentity.status, 401);
+});
+
 test('REST API supports events, registration, and the photographer photo flow', async () => {
   const healthResponse = await fetch(`${baseUrl}/health`);
   assert.deepEqual(await healthResponse.json(), { status: 'ok' });
 
   const unauthorizedResponse = await fetch(`${baseUrl}/v1/registrations/me`);
   assert.equal(unauthorizedResponse.status, 401);
+
+  const organizerIdentity = await registerAndLogin(
+    'organizer@example.com',
+    'organizer',
+  );
+  const identity = await registerAndLogin('runner@example.com');
+  const photographerIdentity = await registerAndLogin(
+    'photo@example.com',
+    'photographer',
+  );
 
   const eventsResponse = await fetch(`${baseUrl}/v1/events`);
   assert.equal(eventsResponse.status, 200);
@@ -45,10 +167,7 @@ test('REST API supports events, registration, and the photographer photo flow', 
 
   const createEventResponse = await fetch(`${baseUrl}/v1/events`, {
     method: 'POST',
-    headers: {
-      'X-User-Email': 'organizer@example.com',
-      'Content-Type': 'application/json',
-    },
+    headers: organizerIdentity,
     body: JSON.stringify({
       name: 'Bandung Test Run',
       date: new Date(Date.now() + 40 * 86400000).toISOString(),
@@ -69,7 +188,6 @@ test('REST API supports events, registration, and the photographer photo flow', 
   assert.equal(filteredEvents[0].city, 'Surabaya');
 
   const event = events.find((item) => item.city === 'Surabaya');
-  const identity = { 'X-User-Email': 'runner@example.com' };
   const registrationResponse = await fetch(`${baseUrl}/v1/registrations`, {
     method: 'POST',
     headers: { ...identity, 'Content-Type': 'application/json' },
@@ -111,10 +229,9 @@ test('REST API supports events, registration, and the photographer photo flow', 
   form.set('price', '15000');
   form.set('photographerName', 'Test Photographer');
   form.set('file', new Blob(['test-image'], { type: 'image/jpeg' }), 'run.jpg');
-  const photographerIdentity = { 'X-User-Email': 'photo@example.com' };
   const uploadResponse = await fetch(`${baseUrl}/v1/photos`, {
     method: 'POST',
-    headers: photographerIdentity,
+    headers: { Authorization: photographerIdentity.Authorization },
     body: form,
   });
   assert.equal(uploadResponse.status, 201);
@@ -178,14 +295,12 @@ test('REST API supports events, registration, and the photographer photo flow', 
 });
 
 test('organizers can edit owned events and safely delete unregistered events', async () => {
-  const organizerHeaders = {
-    'X-User-Email': 'organizer@example.com',
-    'Content-Type': 'application/json',
-  };
-  const runnerHeaders = {
-    'X-User-Email': 'event-runner@example.com',
-    'Content-Type': 'application/json',
-  };
+  const organizerHeaders = await registerAndLogin(
+    'organizer-two@example.com',
+    'organizer',
+  );
+  const runnerHeaders = await registerAndLogin('event-runner@example.com');
+  const otherOrganizerHeaders = await registerAndLogin('someone-else@example.com');
   const createEvent = async (name) => {
     const response = await fetch(`${baseUrl}/v1/events`, {
       method: 'POST',
@@ -243,10 +358,7 @@ test('organizers can edit owned events and safely delete unregistered events', a
   };
   const unauthorizedUpdate = await fetch(`${baseUrl}/v1/events/${event.id}`, {
     method: 'PUT',
-    headers: {
-      'X-User-Email': 'someone-else@example.com',
-      'Content-Type': 'application/json',
-    },
+    headers: otherOrganizerHeaders,
     body: JSON.stringify(updateBody),
   });
   assert.equal(unauthorizedUpdate.status, 404);
@@ -263,7 +375,7 @@ test('organizers can edit owned events and safely delete unregistered events', a
   assert.equal(updatedEvent.categories[0].quota, 20);
 
   const ticketsResponse = await fetch(`${baseUrl}/v1/registrations/me`, {
-    headers: { 'X-User-Email': 'event-runner@example.com' },
+    headers: runnerHeaders,
   });
   const [updatedTicket] = (await ticketsResponse.json()).data;
   assert.equal(updatedTicket.eventName, 'Updated Organizer Run');
@@ -272,13 +384,13 @@ test('organizers can edit owned events and safely delete unregistered events', a
 
   const registeredEventDelete = await fetch(
     `${baseUrl}/v1/events/${event.id}`,
-    { method: 'DELETE', headers: { 'X-User-Email': 'organizer@example.com' } },
+    { method: 'DELETE', headers: organizerHeaders },
   );
   assert.equal(registeredEventDelete.status, 409);
 
   const organizerEventsResponse = await fetch(
     `${baseUrl}/v1/events/organizer/me`,
-    { headers: { 'X-User-Email': 'organizer@example.com' } },
+    { headers: organizerHeaders },
   );
   const organizerEvents = (await organizerEventsResponse.json()).data;
   assert.ok(organizerEvents.some((item) => item.id === event.id));
@@ -290,7 +402,7 @@ test('organizers can edit owned events and safely delete unregistered events', a
   const disposableEvent = await createEvent('Disposable Organizer Run');
   const deleteResponse = await fetch(
     `${baseUrl}/v1/events/${disposableEvent.id}`,
-    { method: 'DELETE', headers: { 'X-User-Email': 'organizer@example.com' } },
+    { method: 'DELETE', headers: organizerHeaders },
   );
   assert.equal(deleteResponse.status, 204);
   const publicEvents = (await (await fetch(`${baseUrl}/v1/events`)).json()).data;

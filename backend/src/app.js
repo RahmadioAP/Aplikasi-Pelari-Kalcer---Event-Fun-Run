@@ -3,6 +3,12 @@ import { mkdir, unlink } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import express from 'express';
 import multer from 'multer';
+import {
+  createAccessToken,
+  hashPassword,
+  verifyAccessToken,
+  verifyPassword,
+} from './auth.js';
 
 const reportReasons = new Set([
   'Saya ada di foto ini dan ingin foto disembunyikan',
@@ -31,11 +37,8 @@ function requiredText(value, label, maxLength = 200) {
 }
 
 function requiredEmail(req) {
-  const email = req.get('X-User-Email')?.trim().toLowerCase();
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    fail(401, 'Header X-User-Email wajib berisi email yang valid.');
-  }
-  return email;
+  if (!req.auth?.email) fail(401, 'Silakan masuk untuk melanjutkan.');
+  return req.auth.email;
 }
 
 function nonNegativeNumber(value, label, { minimum = 0, maximum = 100000000 } = {}) {
@@ -181,6 +184,16 @@ function registrationJson(row) {
   };
 }
 
+function publicUser(row) {
+  return {
+    id: row.id,
+    name: row.full_name,
+    email: row.email,
+    role: row.role,
+    createdAt: row.created_at,
+  };
+}
+
 function configureCors(app, corsOrigin) {
   app.use((req, res, next) => {
     const origin = req.get('Origin');
@@ -191,7 +204,7 @@ function configureCors(app, corsOrigin) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
     }
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-User-Email, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
@@ -203,8 +216,15 @@ export async function createApp({
   uploadDir = './uploads',
   platformFeePercent = 10,
   corsOrigin = '*',
+  authTokenSecret = process.env.AUTH_TOKEN_SECRET,
 } = {}) {
   if (!db) throw new Error('createApp requires an initialized PostgreSQL database.');
+  if (
+    typeof authTokenSecret !== 'string' ||
+    Buffer.byteLength(authTokenSecret, 'utf8') < 32
+  ) {
+    throw new Error('AUTH_TOKEN_SECRET must contain at least 32 bytes.');
+  }
   const uploads = resolve(uploadDir);
   await mkdir(uploads, { recursive: true });
 
@@ -213,6 +233,92 @@ export async function createApp({
   app.use(express.json({ limit: '1mb' }));
   app.use('/uploads', express.static(uploads, { fallthrough: false }));
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  app.use('/v1', (req, res, next) => {
+    const publicRoute =
+      (req.method === 'POST' &&
+        ['/auth/register', '/auth/login'].includes(req.path)) ||
+      (req.method === 'GET' && req.path === '/events');
+    if (publicRoute) return next();
+
+    const authorization = req.get('Authorization') ?? '';
+    const match = /^Bearer ([^\s]+)$/i.exec(authorization);
+    const user = match
+      ? verifyAccessToken(match[1], authTokenSecret)
+      : null;
+    if (!user) {
+      res.status(401).json({
+        message: 'Sesi tidak valid atau sudah berakhir. Silakan masuk kembali.',
+      });
+      return;
+    }
+    req.auth = user;
+    next();
+  });
+
+  app.post('/v1/auth/register', async (req, res) => {
+    const body = req.body ?? {};
+    const fullName = requiredText(body.name, 'Nama', 200);
+    const email = requiredText(body.email, 'Email', 254).toLowerCase();
+    const password = body.password;
+    const role = requiredText(body.role ?? 'runner', 'Peran', 30);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      fail(400, 'Format email tidak valid.');
+    }
+    if (typeof password !== 'string' || password.length < 6 || password.length > 128) {
+      fail(400, 'Kata sandi harus terdiri dari 6 sampai 128 karakter.');
+    }
+    if (!['runner', 'organizer', 'photographer'].includes(role)) {
+      fail(400, 'Peran akun tidak valid.');
+    }
+
+    const passwordHash = await hashPassword(password);
+    const { rows } = await db.query(`
+      INSERT INTO users (id, full_name, email, password_hash, role)
+      VALUES (?, ?, ?, ?, ?)
+      RETURNING id, full_name, email, role, created_at
+    `, [randomUUID(), fullName, email, passwordHash, role]);
+    res.status(201).json({ data: publicUser(rows[0]) });
+  });
+
+  app.post('/v1/auth/login', async (req, res) => {
+    const body = req.body ?? {};
+    const email = typeof body.email === 'string'
+      ? body.email.trim().toLowerCase()
+      : '';
+    const password = body.password;
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      typeof password !== 'string'
+    ) {
+      fail(400, 'Email atau kata sandi tidak valid.');
+    }
+
+    const { rows } = await db.query(
+      'SELECT * FROM users WHERE LOWER(email) = ?',
+      [email],
+    );
+    const user = rows[0];
+    if (!user || !(await verifyPassword(password, user.password_hash))) {
+      fail(401, 'Email atau kata sandi salah.');
+    }
+    res.json({
+      data: {
+        user: publicUser(user),
+        token: createAccessToken(user, authTokenSecret),
+      },
+    });
+  });
+
+  app.put('/v1/auth/me', async (req, res) => {
+    const fullName = requiredText(req.body?.name, 'Nama', 200);
+    const { rows } = await db.query(`
+      UPDATE users SET full_name = ?
+      WHERE id = ?
+      RETURNING id, full_name, email, role, created_at
+    `, [fullName, req.auth.sub]);
+    if (!rows[0]) fail(401, 'Akun tidak ditemukan. Silakan masuk kembali.');
+    res.json({ data: publicUser(rows[0]) });
+  });
 
   const upload = multer({
     storage: multer.diskStorage({
@@ -828,6 +934,10 @@ export async function createApp({
 
 function isDuplicateKeyError(error) {
   return error.code === '23505' ||
+    error.errcode === 2067 ||
+    error.errcode === 1555 ||
     error.code === 'ERR_SQLITE_CONSTRAINT_UNIQUE' ||
-    error.code === 'ERR_SQLITE_CONSTRAINT_PRIMARYKEY';
+    error.code === 'ERR_SQLITE_CONSTRAINT_PRIMARYKEY' ||
+    error.code === 'SQLITE_CONSTRAINT_UNIQUE' ||
+    error.code === 'SQLITE_CONSTRAINT_PRIMARYKEY';
 }

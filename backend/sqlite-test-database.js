@@ -2,6 +2,12 @@ import { DatabaseSync } from 'node:sqlite';
 
 const schema = `
   PRAGMA foreign_keys = ON;
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY, full_name TEXT NOT NULL, email TEXT NOT NULL,
+    password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'runner',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE UNIQUE INDEX uq_users_email_lower ON users(lower(email));
   CREATE TABLE events (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL,
     image_url TEXT NOT NULL, date TEXT NOT NULL, city TEXT NOT NULL,

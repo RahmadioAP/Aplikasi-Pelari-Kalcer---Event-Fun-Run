@@ -5,9 +5,7 @@ import 'pelari_kalcer_repository.dart';
 
 /// Implementasi REST API. Endpoint & format JSON: docs/API.md
 ///
-/// CATATAN: identitas user dikirim lewat header `X-User-Email` agar struktur
-/// mudah dipahami. Untuk produksi, ganti dengan token (JWT) pada
-/// ApiClient.create(token: ...) dan hapus header ini.
+/// ApiClient menambahkan token bearer dari penyimpanan sesi secara otomatis.
 class RemotePelariKalcerRepository implements PelariKalcerRepository {
   final Dio _dio;
   RemotePelariKalcerRepository(this._dio);
@@ -80,7 +78,7 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
         .toList(),
   };
 
-  Options _as(String email) => Options(headers: {'X-User-Email': email});
+  Options _as(String _) => Options();
 
   List<Map<String, dynamic>> _list(dynamic data) {
     final raw = data is Map

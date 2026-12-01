@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../data/local/session_manager.dart';
 import '../app_config.dart';
 
 class ApiClient {
@@ -16,8 +17,25 @@ class ApiClient {
         },
       ),
     );
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          if (options.headers.containsKey('Authorization')) {
+            handler.next(options);
+            return;
+          }
+          final token = await SessionManager.accessToken();
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          handler.next(options);
+        },
+      ),
+    );
     if (kDebugMode) {
-      dio.interceptors.add(LogInterceptor(requestBody: true, responseBody: false));
+      dio.interceptors.add(
+        LogInterceptor(requestBody: false, responseBody: false),
+      );
     }
     return dio;
   }

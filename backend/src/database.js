@@ -1,6 +1,18 @@
 import pg from 'pg';
 
 const schema = [
+  `CREATE TABLE IF NOT EXISTS users (
+    id VARCHAR(191) PRIMARY KEY,
+    full_name VARCHAR(200) NOT NULL,
+    email VARCHAR(254) NOT NULL,
+    password_hash TEXT NOT NULL,
+    role VARCHAR(30) NOT NULL DEFAULT 'runner'
+      CHECK (role IN ('runner', 'organizer', 'photographer', 'admin')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_lower
+    ON users (LOWER(email))`,
+
   `CREATE TABLE IF NOT EXISTS events (
     id VARCHAR(191) PRIMARY KEY,
     name VARCHAR(255) NOT NULL,

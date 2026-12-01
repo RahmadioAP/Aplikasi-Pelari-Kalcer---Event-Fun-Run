@@ -19,6 +19,8 @@ CREATE DATABASE pelari_kalcer OWNER pelari;
 
 Masukkan kredensial itu ke `POSTGRES_URL` di `backend/.env`. Jika password berisi
 karakter khusus URL, lakukan percent-encoding.
+Atur `AUTH_TOKEN_SECRET` di berkas yang sama menggunakan secret acak minimal
+32 byte, misalnya hasil dari `openssl rand -base64 48`.
 
 ```bash
 cd backend
@@ -29,11 +31,15 @@ npm run dev
 ```
 
 Server berjalan di `http://localhost:3000`; cek `http://localhost:3000/health`.
-Tabel PostgreSQL dan dua event demo dibuat otomatis saat pertama kali dijalankan.
+Tabel PostgreSQL, termasuk `users`, dan dua event demo dibuat otomatis saat
+pertama kali dijalankan. Skema yang sama tersedia di `backend/postgresql.sql`
+untuk impor manual. Endpoint daftar/login backend menyimpan akun ke PostgreSQL;
+kata sandi disimpan dalam bentuk hash scrypt dan sesi memakai token bearer.
 Berkas foto disimpan di `backend/uploads/`. Tes API memakai fixture SQLite sementara
 dan tidak memerlukan server PostgreSQL. Data yang tersimpan di MySQL tidak dipindahkan
 otomatis; ekspor dan migrasikan data tersebut secara terpisah jika masih diperlukan.
-Aplikasi Flutter juga tetap memakai SQLite lokal untuk akun pengguna.
+Aplikasi tanpa backend masih memakai autentikasi SQLite lokal. Akun SQLite lama
+tidak dipindahkan otomatis; buat ulang akun saat memakai backend.
 
 Jalankan Flutter dengan backend:
 
@@ -52,7 +58,7 @@ Kontrak lengkap endpoint dan bentuk JSON ada di [docs/API.md](docs/API.md).
 
 ## Batasan keamanan demo
 
-Backend ini untuk pengembangan lokal, bukan deployment publik. Autentikasi aplikasi saat ini masih lokal; API mengandalkan header `X-User-Email` yang dapat dipalsukan klien. Checkout foto juga langsung mencatat pesanan sebagai pembelian karena pembayaran Flutter masih simulasi. Foto unggahan disimpan sebagai file lokal tanpa watermark dan URL-nya dapat diakses langsung. Sebelum dipublikasikan, tambahkan autentikasi server (misalnya JWT), verifikasi pembayaran melalui provider/webhook, penyimpanan foto privat dengan preview ber-watermark, dan konfigurasi HTTPS.
+Backend ini untuk pengembangan lokal, bukan deployment publik. Checkout foto langsung mencatat pesanan sebagai pembelian karena pembayaran Flutter masih simulasi. Foto unggahan disimpan sebagai file lokal tanpa watermark dan URL-nya dapat diakses langsung. Sebelum dipublikasikan, verifikasi pembayaran melalui provider/webhook, gunakan penyimpanan foto privat dengan preview ber-watermark, dan konfigurasi HTTPS.
 
 ## Menjalankan aplikasi tanpa backend
 

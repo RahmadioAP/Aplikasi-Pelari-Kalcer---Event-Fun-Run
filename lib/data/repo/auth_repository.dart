@@ -1,30 +1,42 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 
+import '../../core/app_config.dart';
 import '../local/auth_local_data_source.dart';
 import '../local/session_manager.dart';
 import '../model/user_model.dart';
 
-/// Autentikasi lokal (SQLite) + sesi.
-///
-/// Catatan: saat backend REST siap, ganti signIn/signUp agar memanggil API
-/// (mis. POST /auth/login) dan simpan token. Kata sandi di sini sudah di-hash
-/// (SHA-256 + prefix), tetapi untuk produksi pakai hash dengan salt di server.
+/// Autentikasi backend bila Dio tersedia, atau SQLite untuk mode mock.
+/// Hash SHA-256 lokal hanya digunakan oleh mode mock; backend memakai scrypt.
 class AuthRepository {
   final AuthLocalDataSource _local;
-  AuthRepository(this._local);
+  final Dio? _dio;
+  AuthRepository(this._local, {Dio? dio}) : _dio = dio;
 
   String _hash(String pw) =>
       sha256.convert(utf8.encode('pelari_kalcer::$pw')).toString();
 
-  Future<UserModel> signUp({
+  Future<void> signUp({
     required String name,
     required String email,
     required String password,
     required String role,
   }) async {
     final mail = email.trim().toLowerCase();
+    if (_dio case final dio?) {
+      await dio.post(
+        '/auth/register',
+        data: {
+          'name': name.trim(),
+          'email': mail,
+          'password': password,
+          'role': role,
+        },
+      );
+      return;
+    }
     if (await _local.byEmail(mail) != null) {
       throw Exception('Email sudah terdaftar. Silakan masuk.');
     }
@@ -35,10 +47,26 @@ class AuthRepository {
       role: role,
     );
     await _local.insert(user);
-    return user;
   }
 
-  Future<UserModel> signIn(String email, String password) async {
+  Future<void> signIn(String email, String password) async {
+    if (_dio case final dio?) {
+      final response = await dio.post(
+        '/auth/login',
+        data: {'email': email.trim().toLowerCase(), 'password': password},
+      );
+      final responseBody = response.data as Map<String, dynamic>;
+      final data = responseBody['data'] as Map<String, dynamic>;
+      final user = data['user'] as Map<String, dynamic>;
+      await SessionManager.saveSession(
+        email: user['email'] as String,
+        name: user['name'] as String,
+        role: user['role'] as String,
+        accessToken: data['token'] as String,
+      );
+      return;
+    }
+
     final user = await _local.byEmail(email.trim().toLowerCase());
     if (user == null || user.passwordHash != _hash(password)) {
       throw Exception('Email atau kata sandi salah.');
@@ -49,7 +77,6 @@ class AuthRepository {
       role: user.role,
       profileImagePath: user.profileImagePath,
     );
-    return user;
   }
 
   Future<void> updateProfile({
@@ -57,11 +84,15 @@ class AuthRepository {
     required String name,
     String? profileImagePath,
   }) async {
-    await _local.updateProfile(
-      email: email,
-      name: name,
-      profileImagePath: profileImagePath,
-    );
+    if (_dio case final dio?) {
+      await dio.put('/auth/me', data: {'name': name});
+    } else {
+      await _local.updateProfile(
+        email: email,
+        name: name,
+        profileImagePath: profileImagePath,
+      );
+    }
     await SessionManager.updateProfile(
       name: name,
       profileImagePath: profileImagePath,
@@ -70,7 +101,13 @@ class AuthRepository {
 }
 
 class SessionRepository {
-  Future<bool> isLoggedIn() => SessionManager.isLoggedIn();
+  Future<bool> isLoggedIn() async {
+    if (!AppConfig.useMock) {
+      final token = await SessionManager.accessToken();
+      if (token == null || token.isEmpty) return false;
+    }
+    return SessionManager.isLoggedIn();
+  }
 
   Future<SessionUser?> currentUser() async {
     final m = await SessionManager.currentUser();
