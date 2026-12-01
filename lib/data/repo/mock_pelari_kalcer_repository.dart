@@ -364,7 +364,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e1',
     name: 'Surabaya Sunrise Fun Run',
-    daysFromNow: 14,
+    daysFromNow: 31,
     hour: 5,
     city: 'Surabaya',
     venue: 'Taman Bungkul',
@@ -382,7 +382,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e2',
     name: 'Jogja Heritage Run',
-    daysFromNow: 30,
+    daysFromNow: 46,
     hour: 5,
     city: 'Yogyakarta',
     venue: 'Kawasan Malioboro',
@@ -400,7 +400,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e3',
     name: 'Malang Kota Dingin Run',
-    daysFromNow: 45,
+    daysFromNow: 61,
     hour: 6,
     city: 'Malang',
     venue: 'Alun-Alun Tugu',
@@ -415,7 +415,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e4',
     name: 'Bandung Colorful Fun Run',
-    daysFromNow: 60,
+    daysFromNow: 76,
     hour: 6,
     city: 'Bandung',
     venue: 'Gedung Sate',
@@ -437,7 +437,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e5',
     name: 'Jakarta Night Glow Run',
-    daysFromNow: 75,
+    daysFromNow: 91,
     hour: 19,
     city: 'Jakarta',
     venue: 'Kawasan GBK Senayan',
@@ -454,7 +454,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e6',
     name: 'Bali Sunset Fun Run',
-    daysFromNow: 90,
+    daysFromNow: 106,
     hour: 16,
     city: 'Denpasar',
     venue: 'Pantai Sanur',
@@ -491,7 +491,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e8',
     name: 'Jakarta City Marathon',
-    daysFromNow: 21,
+    daysFromNow: 121,
     hour: 4,
     city: 'Jakarta',
     venue: 'Silang Monas',
@@ -515,7 +515,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e9',
     name: 'Bogor Botanical Trail Run',
-    daysFromNow: 25,
+    daysFromNow: 136,
     hour: 6,
     city: 'Bogor',
     venue: 'Kebun Raya Bogor',
@@ -532,7 +532,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e10',
     name: 'Semarang Old Town 10K',
-    daysFromNow: 38,
+    daysFromNow: 151,
     hour: 5,
     city: 'Semarang',
     venue: 'Kawasan Kota Lama',
@@ -550,7 +550,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e11',
     name: 'Bandung Highland Half Marathon',
-    daysFromNow: 52,
+    daysFromNow: 166,
     hour: 5,
     city: 'Bandung',
     venue: 'Taman Hutan Raya Dago',
@@ -567,7 +567,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e12',
     name: 'Solo Batik Fun Run',
-    daysFromNow: 68,
+    daysFromNow: 181,
     hour: 6,
     city: 'Solo',
     venue: 'Stadion Manahan',
@@ -589,7 +589,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e13',
     name: 'Makassar Losari Coastal Run',
-    daysFromNow: 105,
+    daysFromNow: 196,
     hour: 5,
     city: 'Makassar',
     venue: 'Anjungan Pantai Losari',
@@ -607,7 +607,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e14',
     name: 'Medan Merdeka Fun Run',
-    daysFromNow: 10,
+    daysFromNow: 211,
     hour: 6,
     city: 'Medan',
     venue: 'Lapangan Merdeka Medan',
@@ -625,7 +625,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e15',
     name: 'Palembang Ampera Bridge Run',
-    daysFromNow: 18,
+    daysFromNow: 226,
     hour: 5,
     city: 'Palembang',
     venue: 'Benteng Kuto Besak',
@@ -647,7 +647,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e16',
     name: 'Balikpapan Bay Sunset Run',
-    daysFromNow: 33,
+    daysFromNow: 241,
     hour: 16,
     city: 'Balikpapan',
     venue: 'Pantai Kemala',
@@ -664,7 +664,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e17',
     name: 'Lombok Mandalika Coastal Marathon',
-    daysFromNow: 82,
+    daysFromNow: 256,
     hour: 5,
     city: 'Lombok',
     venue: 'Kawasan Sirkuit Mandalika',
@@ -688,7 +688,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e18',
     name: 'Batu Apple Orchard Fun Run',
-    daysFromNow: 98,
+    daysFromNow: 271,
     hour: 6,
     city: 'Batu',
     venue: 'Alun-Alun Kota Batu',
@@ -705,7 +705,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e19',
     name: 'Manado Bunaken Seafront Run',
-    daysFromNow: 120,
+    daysFromNow: 286,
     hour: 5,
     city: 'Manado',
     venue: 'Kawasan Megamas Boulevard',
@@ -723,7 +723,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e20',
     name: 'Pontianak Equator Fun Run',
-    daysFromNow: 12,
+    daysFromNow: 301,
     hour: 5,
     city: 'Pontianak',
     venue: 'Kawasan Tugu Khatulistiwa',
@@ -741,7 +741,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e21',
     name: 'Padang Beach Breeze Run',
-    daysFromNow: 28,
+    daysFromNow: 316,
     hour: 6,
     city: 'Padang',
     venue: 'Pantai Padang (Taplau)',
@@ -758,7 +758,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e22',
     name: 'Batam Barelang Bridge Half Marathon',
-    daysFromNow: 41,
+    daysFromNow: 331,
     hour: 5,
     city: 'Batam',
     venue: 'Jembatan 1 Barelang',
@@ -776,7 +776,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e23',
     name: 'Samarinda Mahakam River Run',
-    daysFromNow: 56,
+    daysFromNow: 346,
     hour: 16,
     city: 'Samarinda',
     venue: 'Taman Tepian Mahakam',
@@ -793,7 +793,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e24',
     name: 'Cirebon Keraton Heritage Run',
-    daysFromNow: 72,
+    daysFromNow: 361,
     hour: 6,
     city: 'Cirebon',
     venue: 'Alun-Alun Kejaksan',
@@ -811,7 +811,7 @@ List<RunEvent> _seedEvents() => [
   _event(
     id: 'e25',
     name: 'Jayapura Sentani Lake Marathon',
-    daysFromNow: 135,
+    daysFromNow: 376,
     hour: 5,
     city: 'Jayapura',
     venue: 'Dermaga Khalkote Danau Sentani',
