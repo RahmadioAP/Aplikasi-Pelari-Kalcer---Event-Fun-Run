@@ -337,6 +337,7 @@ const _englishTranslations = <String, String>{
   '{count} terjual': '{count} sold',
   'Email disalin!': 'Email copied!',
   'Pendaftaran dibuka': 'Registration open',
+  'Pendaftaran ditutup': 'Registration closed',
   'Pendapatan Kotor': 'Gross earnings',
   'Pendapatan Bersih': 'Net earnings',
   'Diunggah': 'Uploaded',

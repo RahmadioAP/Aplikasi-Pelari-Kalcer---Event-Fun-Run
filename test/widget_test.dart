@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart'
-    show Image, Locale, MaterialApp, Scaffold, Size, SizedBox;
+    show
+        Container,
+        Icons,
+        Image,
+        Locale,
+        MaterialApp,
+        Scaffold,
+        Size,
+        SizedBox,
+        Text;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +18,7 @@ import 'package:pelari_kalcer/data/local/session_manager.dart';
 import 'package:pelari_kalcer/data/model/models.dart';
 import 'package:pelari_kalcer/data/model/user_model.dart';
 import 'package:pelari_kalcer/data/repo/mock_pelari_kalcer_repository.dart';
+import 'package:pelari_kalcer/features/runner/event_detail_screen.dart';
 import 'package:pelari_kalcer/features/runner/events_tab.dart';
 import 'package:pelari_kalcer/features/runner/runner_cubits.dart';
 
@@ -68,6 +78,191 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await cubit.close();
+  });
+
+  testWidgets('upcoming events do not show a registration badge', (
+    tester,
+  ) async {
+    final event = RunEvent(
+      id: 'event-test',
+      name: 'Test Run',
+      description: '',
+      imageUrl: '',
+      date: DateTime.now().add(const Duration(days: 30)),
+      city: 'Jakarta',
+      venue: 'GBK',
+      organizer: 'Organizer',
+      routeInfo: '',
+      facilities: const [],
+      photoSpots: const ['Start'],
+      categories: [
+        RaceCategory(
+          id: 'category-test',
+          name: '5K',
+          distanceKm: 5,
+          price: 100000,
+          quota: 100,
+        ),
+      ],
+    );
+    final cubit = EventsCubit(_SingleEventRepository(event));
+    await cubit.load();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        home: BlocProvider.value(
+          value: cubit,
+          child: const Scaffold(
+            body: EventsTab(
+              user: SessionUser(
+                email: 'runner@example.com',
+                name: 'Runner',
+                role: 'runner',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final openLabel = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          (widget.data == 'Pendaftaran dibuka' ||
+              widget.data == 'Registration open'),
+    );
+    expect(find.text('Test Run'), findsOneWidget);
+    expect(openLabel, findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await cubit.close();
+  });
+
+  testWidgets('past events show registration as closed', (tester) async {
+    final event = RunEvent(
+      id: 'event-past',
+      name: 'Past Run',
+      description: '',
+      imageUrl: '',
+      date: DateTime.now().subtract(const Duration(days: 1)),
+      city: 'Jakarta',
+      venue: 'GBK',
+      organizer: 'Organizer',
+      routeInfo: '',
+      facilities: const [],
+      photoSpots: const ['Start'],
+      categories: [
+        RaceCategory(
+          id: 'category-past',
+          name: '5K',
+          distanceKm: 5,
+          price: 100000,
+          quota: 100,
+        ),
+      ],
+    );
+    final cubit = EventsCubit(_SingleEventRepository(event));
+    await cubit.load();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        home: BlocProvider.value(
+          value: cubit,
+          child: const Scaffold(
+            body: EventsTab(
+              user: SessionUser(
+                email: 'runner@example.com',
+                name: 'Runner',
+                role: 'runner',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final closedLabel = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          (widget.data == 'Pendaftaran ditutup' ||
+              widget.data == 'Registration closed'),
+    );
+    final openLabel = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          (widget.data == 'Pendaftaran dibuka' ||
+              widget.data == 'Registration open'),
+    );
+    expect(closedLabel, findsOneWidget);
+    expect(openLabel, findsNothing);
+    final dateBadge = find
+        .ancestor(
+          of: find.byIcon(Icons.calendar_today_rounded),
+          matching: find.byType(Container),
+        )
+        .first;
+    final closedBadge = find
+        .ancestor(of: closedLabel, matching: find.byType(Container))
+        .first;
+    final dateRect = tester.getRect(dateBadge);
+    final closedRect = tester.getRect(closedBadge);
+    expect(closedRect.top, greaterThan(dateRect.bottom));
+    expect(closedRect.left, dateRect.left);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await cubit.close();
+  });
+
+  testWidgets('event detail omits the registration-open badge', (tester) async {
+    final event = RunEvent(
+      id: 'event-test',
+      name: 'Test Run',
+      description: '',
+      imageUrl: 'assets/images/fun_run/fun_run_01.jpg',
+      date: DateTime.now().add(const Duration(days: 30)),
+      city: 'Jakarta',
+      venue: 'GBK',
+      organizer: 'Organizer',
+      routeInfo: '',
+      facilities: const [],
+      photoSpots: const ['Start'],
+      categories: [
+        RaceCategory(
+          id: 'category-test',
+          name: '5K',
+          distanceKm: 5,
+          price: 100000,
+          quota: 100,
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        home: Scaffold(
+          body: EventDetailScreen(
+            event: event,
+            user: const SessionUser(
+              email: 'runner@example.com',
+              name: 'Runner',
+              role: 'runner',
+            ),
+            onRegistered: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pendaftaran dibuka'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   test('English localization handles placeholders and formatting', () {
@@ -223,5 +418,15 @@ class _EmptyEventsRepository extends MockPelariKalcerRepository {
   @override
   Future<List<RunEvent>> getEvents({String query = '', int? distanceKm}) async {
     return const [];
+  }
+}
+
+class _SingleEventRepository extends MockPelariKalcerRepository {
+  final RunEvent event;
+  _SingleEventRepository(this.event);
+
+  @override
+  Future<List<RunEvent>> getEvents({String query = '', int? distanceKm}) async {
+    return [event];
   }
 }

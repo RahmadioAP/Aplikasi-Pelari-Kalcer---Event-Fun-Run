@@ -68,46 +68,29 @@ class EventDetailScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Status badge
-                    Positioned(
-                      top: 16,
-                      right: 16,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: event.isPast
-                              ? Colors.black.withValues(alpha: 0.65)
-                              : AppColors.primary,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: event.isPast
-                              ? null
-                              : [
-                                  BoxShadow(
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.4,
-                                    ),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
-                        ),
-                        child: Text(
-                          context.tr(
-                            event.isPast
-                                ? 'Foto tersedia'
-                                : 'Pendaftaran dibuka',
+                    if (event.isPast)
+                      Positioned(
+                        top: 16,
+                        right: 16,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 5,
                           ),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            context.tr('Foto tersedia'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
