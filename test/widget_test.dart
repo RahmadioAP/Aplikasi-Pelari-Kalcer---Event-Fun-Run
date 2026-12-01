@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart'
     show Image, Locale, MaterialApp, Scaffold, Size, SizedBox;
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,9 +36,7 @@ void main() {
     final cubit = EventsCubit(_EmptyEventsRepository());
     await tester.pumpWidget(
       MaterialApp(
-        locale: const Locale('id'),
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: const [Locale('id'), Locale('en')],
+        locale: const Locale('en'),
         home: BlocProvider.value(
           value: cubit,
           child: const Scaffold(
@@ -55,17 +52,19 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 600));
+    final initialError = tester.takeException();
+    expect(initialError, isNull, reason: 'initial header layout');
 
-    expect(find.text('Mau '), findsOneWidget);
+    expect(find.text('Looking for a '), findsOneWidget);
     expect(find.text('Fun Run'), findsOneWidget);
-    expect(find.text('kemana minggu ini?'), findsOneWidget);
-    expect(find.text('Cari event, kota, lokasi...'), findsOneWidget);
+    expect(find.text('run this week?'), findsOneWidget);
+    expect(find.text('Search events, city, location...'), findsOneWidget);
     expect(find.text('Jakarta'), findsOneWidget);
 
     await tester.tap(find.text('5K'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(cubit.distance, 5);
-    expect(tester.takeException(), isNull);
+    expect(tester.takeException(), isNull, reason: 'filter selection layout');
 
     await tester.pumpWidget(const SizedBox.shrink());
     await cubit.close();

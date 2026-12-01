@@ -132,11 +132,15 @@ class _EventsTabState extends State<EventsTab>
     final dark = AppColors.isDark(context);
     final headerColors = dark
         ? (_searchFocused
-              ? const [Color(0xFF2C211D), Color(0xFF201A18)]
-              : const [Color(0xFF211B19), Color(0xFF181719)])
+              ? const [Color(0xFFCF5A27), Color(0xFF9B3518)]
+              : const [Color(0xFFB9471D), Color(0xFF812D16)])
         : (_searchFocused || _selectedCity != null
-              ? const [Color(0xFFFFF0E7), Color(0xFFFFE0CF)]
-              : const [Color(0xFFFFF8F3), Color(0xFFFFE9DE)]);
+              ? const [Color(0xFFFF9658), Color(0xFFFF6425)]
+              : const [
+                  Color(0xFFFF874F),
+                  AppColors.primary,
+                  Color(0xFFE94B16),
+                ]);
 
     return SafeArea(
       child: Column(
@@ -172,14 +176,14 @@ class _EventsTabState extends State<EventsTab>
                   ),
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(
-                    color: AppColors.primary.withValues(
-                      alpha: _searchFocused ? 0.3 : 0.12,
+                    color: Colors.white.withValues(
+                      alpha: _searchFocused ? 0.42 : 0.24,
                     ),
                   ),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.primary.withValues(
-                        alpha: dark ? 0.08 : 0.1,
+                        alpha: dark ? 0.26 : 0.22,
                       ),
                       blurRadius: _searchFocused ? 26 : 18,
                       offset: const Offset(0, 7),
@@ -197,8 +201,8 @@ class _EventsTabState extends State<EventsTab>
                           height: 184,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: AppColors.primary.withValues(
-                              alpha: dark ? 0.07 : 0.08,
+                            color: Colors.white.withValues(
+                              alpha: dark ? 0.09 : 0.12,
                             ),
                           ),
                         ),
@@ -211,8 +215,8 @@ class _EventsTabState extends State<EventsTab>
                         child: Icon(
                           Icons.directions_run_rounded,
                           size: 96,
-                          color: AppColors.primary.withValues(
-                            alpha: dark ? 0.055 : 0.06,
+                          color: Colors.white.withValues(
+                            alpha: dark ? 0.07 : 0.09,
                           ),
                         ),
                       ),
@@ -223,7 +227,7 @@ class _EventsTabState extends State<EventsTab>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Top row: logo
-                          const PelariKalcerLogo(size: 28),
+                          const PelariKalcerLogo(size: 28, light: true),
                           const SizedBox(height: 14),
                           // Interactive Hero Title + Quick City Shortcut
                           Row(
@@ -233,14 +237,14 @@ class _EventsTabState extends State<EventsTab>
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
+                                    Wrap(
                                       children: [
                                         Text(
                                           context.tr('Mau '),
                                           style: TextStyle(
                                             fontSize: 24,
                                             fontWeight: FontWeight.w900,
-                                            color: ink,
+                                            color: Colors.white,
                                             height: 1.15,
                                             letterSpacing: -0.4,
                                           ),
@@ -249,8 +253,8 @@ class _EventsTabState extends State<EventsTab>
                                           shaderCallback: (bounds) =>
                                               const LinearGradient(
                                                 colors: [
-                                                  Color(0xFFFF7A45),
-                                                  AppColors.primary,
+                                                  Colors.white,
+                                                  Color(0xFFFFF0C2),
                                                 ],
                                               ).createShader(bounds),
                                           child: const Text(
@@ -271,7 +275,7 @@ class _EventsTabState extends State<EventsTab>
                                       style: TextStyle(
                                         fontSize: 24,
                                         fontWeight: FontWeight.w900,
-                                        color: ink,
+                                        color: Colors.white,
                                         height: 1.15,
                                         letterSpacing: -0.4,
                                       ),
@@ -303,9 +307,7 @@ class _EventsTabState extends State<EventsTab>
                                             vertical: 6,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: AppColors.primary.withValues(
-                                              alpha: 0.12,
-                                            ),
+                                            color: Colors.white,
                                             borderRadius: BorderRadius.circular(
                                               12,
                                             ),

@@ -3,8 +3,13 @@
 Aplikasi memakai `RemotePelari KalcerRepository` bila dijalankan dengan:
 
 ```
-flutter run --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=https://api.domainmu.com/v1
+flutter run --dart-define=USE_MOCK=false
 ```
+
+API default lokal: `http://10.0.2.2:3000/v1` untuk Android emulator dan
+`http://localhost:3000/v1` untuk iOS simulator, desktop, atau web. Untuk server
+lain, berikan `--dart-define=API_BASE_URL=https://api.domainmu.com/v1`.
+Panduan menjalankan backend Node.js ada di [README.md](../README.md).
 
 Semua respons JSON boleh dibungkus `{ "data": ... }` atau langsung objek/array.
 Endpoint yang butuh identitas pengguna menerima header `X-User-Email`
@@ -13,7 +18,9 @@ Error: kembalikan status 4xx/5xx dengan body `{ "message": "teks untuk pengguna"
 
 | Method | Path | Keterangan |
 |---|---|---|
+| GET | `/health` | Status server (di luar prefix `/v1`) |
 | GET | `/events?q=&distance=` | Daftar event |
+| POST | `/events` | Buat event (header `X-User-Email`; body berisi event dan `categories[]`) |
 | POST | `/registrations` | Body: `eventId, categoryId, registrationPrice, runnerName, jerseySize, paymentMethod` → Registration |
 | GET | `/registrations/me` | Tiket milik pengguna |
 | GET | `/photos?eventId=&bib=&spot=` | Cari foto (tanpa foto `hidden`; sertakan `purchased` per pengguna) |
@@ -59,3 +66,6 @@ Error: kembalikan status 4xx/5xx dengan body `{ "message": "teks untuk pengguna"
   sebagai `registrationPrice` untuk semua kategori. Server harus menghitung/validasi nilainya
   dari data event, bukan mempercayai nilai kiriman klien.
 - Laporan `PhotoReportReasons.hideMe` sebaiknya langsung menyembunyikan foto dari pencarian.
+- Backend contoh di `backend/` memakai SQLite lokal, mengisi dua event demo, dan
+  mengimplementasikan endpoint di atas. Backend ini ditujukan untuk pengembangan;
+  batasan autentikasi, pembayaran simulasi, dan penyimpanan foto dijelaskan di README.

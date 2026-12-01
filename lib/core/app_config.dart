@@ -1,14 +1,22 @@
+import 'package:flutter/foundation.dart';
+
 /// Konfigurasi global Pelari Kalcer.
 ///
 /// Mode dummy (default) membuat aplikasi langsung jalan tanpa server.
 /// Untuk memakai backend sendiri:
-///   flutter run --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=https://api.domainmu.com/v1
+///   flutter run --dart-define=USE_MOCK=false
+/// Android emulator memakai 10.0.2.2; platform lain memakai localhost.
 class AppConfig {
   static const bool useMock = bool.fromEnvironment('USE_MOCK', defaultValue: true);
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'https://api.pelariKalcer.example/v1',
-  );
+  static const String _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static String get baseUrl {
+    if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:3000/v1';
+    }
+    return 'http://localhost:3000/v1';
+  }
 
   /// Potongan platform dari tiap penjualan foto (persen).
   static const int platformFeePercent = 10;

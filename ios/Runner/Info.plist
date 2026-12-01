@@ -30,6 +30,13 @@
 	<string>Aplikasi memerlukan kamera untuk mengambil foto.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Pelari Kalcer menggunakan lokasi untuk merekam rute dan jarak lari saat sesi berlangsung.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Pelari Kalcer memerlukan jaringan lokal untuk terhubung ke backend saat pengembangan.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pelari Kalcer memerlukan akses galeri agar fotografer dapat memilih foto event untuk diunggah.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
