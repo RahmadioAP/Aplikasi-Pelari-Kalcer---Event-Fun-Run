@@ -163,9 +163,31 @@ const _englishTranslations = <String, String>{
   'Semua': 'All',
   'Event Mendatang': 'Upcoming events',
   'Event Selesai': 'Past events',
-  'Tidak ada pendaftaran terbuka': 'No registrations open',
+  'Detail event': 'Event details',
+  'Ubah event': 'Edit event',
+  'Hapus event': 'Delete event',
+  'Hapus event?': 'Delete event?',
+  'Hapus': 'Delete',
+  'Yakin ingin menghapus event {name}? Event yang memiliki peserta atau foto tidak dapat dihapus.':
+      'Delete {name}? Events with registrations or photos cannot be deleted.',
+  'Event berhasil dihapus.': 'Event deleted successfully.',
+  'Event berhasil diperbarui dan tampil untuk pelari.':
+      'Event updated and is now visible to runners.',
+  'Tanggal dan waktu': 'Date and time',
+  'Titik foto': 'Photo spots',
+  'Kategori dan kuota': 'Categories and quota',
+  'Terdaftar {registered} dari {quota}': '{registered} of {quota} registered',
+  'Belum ada deskripsi.': 'No description yet.',
+  'Belum ada informasi rute.': 'No route information yet.',
+  'Belum ada data.': 'No data yet.',
   'Event tersedia untuk diikuti': 'Events available to join',
   'Cek kembali nanti': 'Check back later',
+  'Kuota tidak boleh kurang dari jumlah peserta terdaftar.':
+      'Quota cannot be lower than the number of registered participants.',
+  'Simpan perubahan': 'Save changes',
+  'Tidak bisa menghapus event yang memiliki peserta atau foto terkait.':
+      'Events with registrations or photos cannot be deleted.',
+  'Tidak ada pendaftaran terbuka': 'No registrations open',
   'Event tidak ditemukan.\nCoba kata kunci atau jarak lain.':
       'No events found.\nTry another keyword or distance.',
   'Foto tersedia': 'Photos available',

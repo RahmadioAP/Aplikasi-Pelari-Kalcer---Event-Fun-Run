@@ -6,6 +6,7 @@ import 'pelari_kalcer_repository.dart';
 /// ditutup). Dipakai agar aplikasi bisa dicoba tanpa backend.
 class MockPelariKalcerRepository implements PelariKalcerRepository {
   final List<RunEvent> _events = _seedEvents();
+  final Map<String, String> _eventOwnerEmails = {};
   late final List<EventPhoto> _photos = _seedPhotos(_events);
   final List<Registration> _regs = [];
   final Map<String, Set<String>> _owned = {}; // email -> id foto yang dibeli
@@ -42,6 +43,19 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
   }
 
   @override
+  Future<List<RunEvent>> getOrganizerEvents({
+    required String organizerEmail,
+    required String organizerName,
+  }) async {
+    final events = await getEvents();
+    return events.where((event) {
+      final ownerEmail = _eventOwnerEmails[event.id];
+      return ownerEmail == organizerEmail ||
+          (ownerEmail == null && event.organizer == organizerName);
+    }).toList();
+  }
+
+  @override
   Future<RunEvent> createEvent({
     required String organizerEmail,
     required String organizerName,
@@ -63,7 +77,137 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
       categories: event.categories,
     );
     _events.insert(0, created);
+    _eventOwnerEmails[created.id] = organizerEmail;
     return created;
+  }
+
+  @override
+  Future<RunEvent> updateEvent({
+    required String organizerEmail,
+    required String organizerName,
+    required RunEvent event,
+  }) async {
+    await _delay();
+    final eventIndex = _events.indexWhere((item) => item.id == event.id);
+    final existingEvent = eventIndex == -1 ? null : _events[eventIndex];
+    final ownerEmail = _eventOwnerEmails[event.id];
+    if (existingEvent == null ||
+        (ownerEmail != null
+            ? ownerEmail != organizerEmail
+            : existingEvent.organizer != organizerName)) {
+      throw Exception('Event tidak ditemukan atau bukan milik Anda.');
+    }
+
+    final previous = existingEvent;
+    final existingCategories = {
+      for (final category in previous.categories) category.id: category,
+    };
+    final submittedCategoryIds = event.categories
+        .map((category) => category.id)
+        .toSet();
+    for (final category in previous.categories) {
+      if (category.registered > 0 &&
+          !submittedCategoryIds.contains(category.id)) {
+        throw Exception(
+          'Kategori ${category.name} memiliki peserta terdaftar dan tidak dapat dihapus.',
+        );
+      }
+    }
+    final updatedCategories = event.categories.map((category) {
+      final existing = existingCategories[category.id];
+      if (existing != null && category.quota < existing.registered) {
+        throw Exception(
+          'Kuota kategori ${category.name} tidak boleh kurang dari jumlah peserta terdaftar.',
+        );
+      }
+      return RaceCategory(
+        id: category.id,
+        name: category.name,
+        distanceKm: category.distanceKm,
+        price: category.price,
+        quota: category.quota,
+        registered: existing?.registered ?? category.registered,
+      );
+    }).toList();
+    final updated = RunEvent(
+      id: previous.id,
+      name: event.name,
+      description: event.description,
+      imageUrl: event.imageUrl,
+      date: event.date,
+      city: event.city,
+      venue: event.venue,
+      organizer: organizerName,
+      routeInfo: event.routeInfo,
+      facilities: event.facilities,
+      photoSpots: event.photoSpots,
+      categories: updatedCategories,
+    );
+    _events[eventIndex] = updated;
+    _eventOwnerEmails[event.id] = organizerEmail;
+
+    for (var index = 0; index < _regs.length; index++) {
+      final registration = _regs[index];
+      if (registration.eventId != previous.id) continue;
+      var updatedCategoryName = registration.categoryName;
+      for (final oldCategory in previous.categories) {
+        if (oldCategory.name != registration.categoryName) continue;
+        final updatedCategory = updatedCategories
+            .where((category) => category.id == oldCategory.id)
+            .toList();
+        if (updatedCategory.isNotEmpty) {
+          updatedCategoryName = updatedCategory.first.name;
+        }
+        break;
+      }
+      _regs[index] = Registration(
+        id: registration.id,
+        eventId: registration.eventId,
+        eventName: updated.name,
+        eventDate: updated.date,
+        venue: updated.venue,
+        city: updated.city,
+        categoryName: updatedCategoryName,
+        bib: registration.bib,
+        runnerName: registration.runnerName,
+        runnerEmail: registration.runnerEmail,
+        jerseySize: registration.jerseySize,
+        amount: registration.amount,
+        paymentMethod: registration.paymentMethod,
+        code: registration.code,
+        createdAt: registration.createdAt,
+      );
+    }
+    return updated;
+  }
+
+  @override
+  Future<void> deleteEvent({
+    required String organizerEmail,
+    required String organizerName,
+    required String eventId,
+  }) async {
+    await _delay();
+    final eventIndex = _events.indexWhere((event) => event.id == eventId);
+    final existingEvent = eventIndex == -1 ? null : _events[eventIndex];
+    final ownerEmail = _eventOwnerEmails[eventId];
+    if (existingEvent == null ||
+        (ownerEmail != null
+            ? ownerEmail != organizerEmail
+            : existingEvent.organizer != organizerName)) {
+      throw Exception('Event tidak ditemukan atau bukan milik Anda.');
+    }
+    final hasRegistrations = _regs.any(
+      (registration) => registration.eventId == eventId,
+    );
+    final hasPhotos = _photos.any((photo) => photo.eventId == eventId);
+    if (hasRegistrations || hasPhotos) {
+      throw Exception(
+        'Event ini memiliki peserta atau foto terkait dan tidak dapat dihapus.',
+      );
+    }
+    _events.removeAt(eventIndex);
+    _eventOwnerEmails.remove(eventId);
   }
 
   @override

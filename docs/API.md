@@ -20,7 +20,10 @@ Error: kembalikan status 4xx/5xx dengan body `{ "message": "teks untuk pengguna"
 |---|---|---|
 | GET | `/health` | Status server (di luar prefix `/v1`) |
 | GET | `/events?q=&distance=` | Daftar event |
+| GET | `/events/organizer/me` | Event yang dibuat penyelenggara (`X-User-Email`) |
 | POST | `/events` | Buat event (header `X-User-Email`; body berisi event dan `categories[]`) |
+| PUT | `/events/{id}` | Ubah event milik penyelenggara; kategori yang punya peserta tidak dapat dihapus atau dikurangi kuotanya |
+| DELETE | `/events/{id}` | Hapus event milik penyelenggara jika belum memiliki peserta atau foto |
 | POST | `/registrations` | Body: `eventId, categoryId, registrationPrice, runnerName, jerseySize, paymentMethod` → Registration |
 | GET | `/registrations/me` | Tiket milik pengguna |
 | GET | `/photos?eventId=&bib=&spot=` | Cari foto (tanpa foto `hidden`; sertakan `purchased` per pengguna) |

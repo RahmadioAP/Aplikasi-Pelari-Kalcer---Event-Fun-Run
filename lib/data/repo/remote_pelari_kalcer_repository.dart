@@ -20,32 +20,65 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
   }) async {
     final r = await _dio.post(
       '/events',
-      data: {
-        'name': event.name,
-        'description': event.description,
-        'imageUrl': event.imageUrl,
-        'date': event.date.toIso8601String(),
-        'city': event.city,
-        'venue': event.venue,
-        'organizer': organizerName,
-        'routeInfo': event.routeInfo,
-        'facilities': event.facilities,
-        'photoSpots': event.photoSpots,
-        'categories': event.categories
-            .map(
-              (c) => {
-                'name': c.name,
-                'distanceKm': c.distanceKm,
-                'price': c.price,
-                'quota': c.quota,
-              },
-            )
-            .toList(),
-      },
+      data: _eventBody(event, organizerName),
       options: _as(organizerEmail),
     );
     return RunEvent.fromJson(_obj(r.data));
   }
+
+  @override
+  Future<RunEvent> updateEvent({
+    required String organizerEmail,
+    required String organizerName,
+    required RunEvent event,
+  }) async {
+    final r = await _dio.put(
+      '/events/${Uri.encodeComponent(event.id)}',
+      data: _eventBody(event, organizerName, includeCategoryIds: true),
+      options: _as(organizerEmail),
+    );
+    return RunEvent.fromJson(_obj(r.data));
+  }
+
+  @override
+  Future<void> deleteEvent({
+    required String organizerEmail,
+    required String organizerName,
+    required String eventId,
+  }) async {
+    await _dio.delete(
+      '/events/${Uri.encodeComponent(eventId)}',
+      options: _as(organizerEmail),
+    );
+  }
+
+  Map<String, dynamic> _eventBody(
+    RunEvent event,
+    String organizerName, {
+    bool includeCategoryIds = false,
+  }) => {
+    'name': event.name,
+    'description': event.description,
+    'imageUrl': event.imageUrl,
+    'date': event.date.toIso8601String(),
+    'city': event.city,
+    'venue': event.venue,
+    'organizer': organizerName,
+    'routeInfo': event.routeInfo,
+    'facilities': event.facilities,
+    'photoSpots': event.photoSpots,
+    'categories': event.categories
+        .map(
+          (category) => {
+            if (includeCategoryIds && category.id.isNotEmpty) 'id': category.id,
+            'name': category.name,
+            'distanceKm': category.distanceKm,
+            'price': category.price,
+            'quota': category.quota,
+          },
+        )
+        .toList(),
+  };
 
   Options _as(String email) => Options(headers: {'X-User-Email': email});
 
@@ -71,6 +104,18 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
         if (query.isNotEmpty) 'q': query,
         if (distanceKm != null) 'distance': distanceKm,
       },
+    );
+    return _list(r.data).map(RunEvent.fromJson).toList();
+  }
+
+  @override
+  Future<List<RunEvent>> getOrganizerEvents({
+    required String organizerEmail,
+    required String organizerName,
+  }) async {
+    final r = await _dio.get(
+      '/events/organizer/me',
+      options: _as(organizerEmail),
     );
     return _list(r.data).map(RunEvent.fromJson).toList();
   }

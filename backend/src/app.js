@@ -59,6 +59,57 @@ function stringList(value, label, maxItems = 30) {
   return value.map((item) => requiredText(item, label, 120));
 }
 
+function eventInput(body) {
+  const name = requiredText(body.name, 'Nama event');
+  const city = requiredText(body.city, 'Kota');
+  const venue = requiredText(body.venue, 'Lokasi');
+  const organizer = requiredText(body.organizer, 'Nama penyelenggara');
+  const date = new Date(body.date);
+  if (!Number.isFinite(date.getTime())) fail(400, 'Tanggal event tidak valid.');
+  if (
+    !Array.isArray(body.categories) ||
+    body.categories.length === 0 ||
+    body.categories.length > 20
+  ) {
+    fail(400, 'Jumlah kategori event harus antara 1 dan 20.');
+  }
+  const categories = body.categories.map((category) => ({
+    id: category.id == null || category.id === ''
+      ? null
+      : requiredText(category.id, 'ID kategori', 191),
+    name: requiredText(category.name, 'Nama kategori'),
+    distanceKm: nonNegativeNumber(category.distanceKm, 'Jarak', {
+      minimum: 0.1,
+      maximum: 100,
+    }),
+    price: integerNumber(category.price, 'Harga'),
+    quota: integerNumber(category.quota, 'Kuota', {
+      minimum: 1,
+      maximum: 1000000,
+    }),
+  }));
+  const categoryIds = categories.flatMap((category) =>
+    category.id == null ? [] : [category.id],
+  );
+  if (new Set(categoryIds).size !== categoryIds.length) {
+    fail(400, 'ID kategori tidak boleh duplikat.');
+  }
+
+  return {
+    name,
+    description: String(body.description ?? ''),
+    imageUrl: String(body.imageUrl ?? ''),
+    date: date.toISOString(),
+    city,
+    venue,
+    organizer,
+    routeInfo: String(body.routeInfo ?? ''),
+    facilities: stringList(body.facilities ?? [], 'Fasilitas'),
+    photoSpots: stringList(body.photoSpots ?? [], 'Titik foto'),
+    categories,
+  };
+}
+
 function parseJsonList(value) {
   if (Array.isArray(value)) return value;
   return JSON.parse(value || '[]');
@@ -141,7 +192,7 @@ function configureCors(app, corsOrigin) {
       res.setHeader('Vary', 'Origin');
     }
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-User-Email, Authorization');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
   });
@@ -186,6 +237,16 @@ export async function createApp({
     },
   });
 
+  app.get('/v1/events/organizer/me', async (req, res) => {
+    const organizerEmail = requiredEmail(req);
+    const { rows } = await db.query(
+      'SELECT * FROM events WHERE created_by = ?',
+      [organizerEmail],
+    );
+    const events = await Promise.all(rows.map((row) => eventJson(db, row)));
+    res.json({ data: events });
+  });
+
   app.get('/v1/events', async (req, res) => {
     const query = String(req.query.q ?? '').trim().toLowerCase();
     const distance = req.query.distance == null
@@ -219,34 +280,7 @@ export async function createApp({
 
   app.post('/v1/events', async (req, res) => {
     const organizerEmail = requiredEmail(req);
-    const body = req.body ?? {};
-    const name = requiredText(body.name, 'Nama event');
-    const city = requiredText(body.city, 'Kota');
-    const venue = requiredText(body.venue, 'Lokasi');
-    const organizer = requiredText(body.organizer, 'Nama penyelenggara');
-    const date = new Date(body.date);
-    if (!Number.isFinite(date.getTime())) fail(400, 'Tanggal event tidak valid.');
-    if (
-      !Array.isArray(body.categories) ||
-      body.categories.length === 0 ||
-      body.categories.length > 20
-    ) {
-      fail(400, 'Jumlah kategori event harus antara 1 dan 20.');
-    }
-    const categories = body.categories.map((category) => ({
-      name: requiredText(category.name, 'Nama kategori'),
-      distanceKm: nonNegativeNumber(category.distanceKm, 'Jarak', {
-        minimum: 0.1,
-        maximum: 100,
-      }),
-      price: integerNumber(category.price, 'Harga'),
-      quota: integerNumber(category.quota, 'Kuota', {
-        minimum: 1,
-        maximum: 1000000,
-      }),
-    }));
-    const facilities = stringList(body.facilities ?? [], 'Fasilitas');
-    const photoSpots = stringList(body.photoSpots ?? [], 'Titik foto');
+    const event = eventInput(req.body ?? {});
     const id = randomUUID();
 
     await db.transaction(async (client) => {
@@ -257,19 +291,19 @@ export async function createApp({
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
         id,
-        name,
-        String(body.description ?? ''),
-        String(body.imageUrl ?? ''),
-        date.toISOString(),
-        city,
-        venue,
-        organizer,
-        String(body.routeInfo ?? ''),
-        JSON.stringify(facilities),
-        JSON.stringify(photoSpots),
+        event.name,
+        event.description,
+        event.imageUrl,
+        event.date,
+        event.city,
+        event.venue,
+        event.organizer,
+        event.routeInfo,
+        JSON.stringify(event.facilities),
+        JSON.stringify(event.photoSpots),
         organizerEmail,
       ]);
-      for (const category of categories) {
+      for (const category of event.categories) {
         await client.query(`
           INSERT INTO categories (id, event_id, name, distance_km, price, quota)
           VALUES (?, ?, ?, ?, ?, ?)
@@ -285,6 +319,145 @@ export async function createApp({
     });
 
     res.status(201).json({ data: await findEvent(db, id) });
+  });
+
+  app.put('/v1/events/:id', async (req, res) => {
+    const organizerEmail = requiredEmail(req);
+    const event = eventInput(req.body ?? {});
+    const eventId = requiredText(req.params.id, 'ID event', 191);
+
+    await db.transaction(async (client) => {
+      const { rows: owners } = await client.query(`
+        SELECT id FROM events
+        WHERE id = ? AND created_by = ?
+        FOR UPDATE
+      `, [eventId, organizerEmail]);
+      if (owners.length === 0) fail(404, 'Event tidak ditemukan.');
+
+      const { rows: existingCategories } = await client.query(`
+        SELECT id, registered FROM categories
+        WHERE event_id = ?
+        FOR UPDATE
+      `, [eventId]);
+      const existingById = new Map(
+        existingCategories.map((category) => [category.id, category]),
+      );
+      const submittedIds = new Set(
+        event.categories.flatMap((category) =>
+          category.id == null ? [] : [category.id],
+        ),
+      );
+      for (const submittedId of submittedIds) {
+        if (!existingById.has(submittedId)) {
+          fail(400, 'Kategori event tidak valid.');
+        }
+      }
+
+      for (const category of event.categories) {
+        const existing = category.id == null
+          ? null
+          : existingById.get(category.id);
+        if (existing && category.quota < Number(existing.registered)) {
+          fail(409, 'Kuota kategori tidak boleh kurang dari jumlah peserta terdaftar.');
+        }
+        if (existing) {
+          await client.query(`
+            UPDATE categories
+            SET name = ?, distance_km = ?, price = ?, quota = ?
+            WHERE id = ? AND event_id = ?
+          `, [
+            category.name,
+            category.distanceKm,
+            category.price,
+            category.quota,
+            category.id,
+            eventId,
+          ]);
+        } else {
+          await client.query(`
+            INSERT INTO categories (id, event_id, name, distance_km, price, quota)
+            VALUES (?, ?, ?, ?, ?, ?)
+          `, [
+            randomUUID(),
+            eventId,
+            category.name,
+            category.distanceKm,
+            category.price,
+            category.quota,
+          ]);
+        }
+      }
+
+      for (const existing of existingCategories) {
+        if (submittedIds.has(existing.id)) continue;
+        if (Number(existing.registered) > 0) {
+          fail(409, 'Kategori dengan peserta terdaftar tidak dapat dihapus.');
+        }
+        await client.query('DELETE FROM categories WHERE id = ?', [existing.id]);
+      }
+
+      await client.query(`
+        UPDATE events
+        SET name = ?, description = ?, image_url = ?, date = ?, city = ?,
+            venue = ?, organizer = ?, route_info = ?, facilities = ?,
+            photo_spots = ?
+        WHERE id = ? AND created_by = ?
+      `, [
+        event.name,
+        event.description,
+        event.imageUrl,
+        event.date,
+        event.city,
+        event.venue,
+        event.organizer,
+        event.routeInfo,
+        JSON.stringify(event.facilities),
+        JSON.stringify(event.photoSpots),
+        eventId,
+        organizerEmail,
+      ]);
+      await client.query(`
+        UPDATE registrations
+        SET event_name = ?, event_date = ?, venue = ?, city = ?
+        WHERE event_id = ?
+      `, [event.name, event.date, event.venue, event.city, eventId]);
+      for (const category of event.categories) {
+        if (category.id == null) continue;
+        await client.query(`
+          UPDATE registrations SET category_name = ?
+          WHERE event_id = ? AND category_id = ?
+        `, [category.name, eventId, category.id]);
+      }
+    });
+
+    res.json({ data: await findEvent(db, eventId) });
+  });
+
+  app.delete('/v1/events/:id', async (req, res) => {
+    const organizerEmail = requiredEmail(req);
+    const eventId = requiredText(req.params.id, 'ID event', 191);
+    await db.transaction(async (client) => {
+      const { rows: owners } = await client.query(`
+        SELECT id FROM events
+        WHERE id = ? AND created_by = ?
+        FOR UPDATE
+      `, [eventId, organizerEmail]);
+      if (owners.length === 0) fail(404, 'Event tidak ditemukan.');
+
+      const { rows: registrations } = await client.query(
+        'SELECT COUNT(*) AS count FROM registrations WHERE event_id = ?',
+        [eventId],
+      );
+      const { rows: photos } = await client.query(
+        'SELECT COUNT(*) AS count FROM photos WHERE event_id = ?',
+        [eventId],
+      );
+      if (Number(registrations[0].count) > 0 || Number(photos[0].count) > 0) {
+        fail(409, 'Event memiliki peserta atau foto terkait dan tidak dapat dihapus.');
+      }
+      await client.query('DELETE FROM events WHERE id = ?', [eventId]);
+    });
+    res.sendStatus(204);
   });
 
   app.post('/v1/registrations', async (req, res) => {

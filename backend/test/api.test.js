@@ -176,3 +176,123 @@ test('REST API supports events, registration, and the photographer photo flow', 
     netRevenue: 13500,
   });
 });
+
+test('organizers can edit owned events and safely delete unregistered events', async () => {
+  const organizerHeaders = {
+    'X-User-Email': 'organizer@example.com',
+    'Content-Type': 'application/json',
+  };
+  const runnerHeaders = {
+    'X-User-Email': 'event-runner@example.com',
+    'Content-Type': 'application/json',
+  };
+  const createEvent = async (name) => {
+    const response = await fetch(`${baseUrl}/v1/events`, {
+      method: 'POST',
+      headers: organizerHeaders,
+      body: JSON.stringify({
+        name,
+        description: 'Original description',
+        imageUrl: '',
+        date: new Date(Date.now() + 60 * 86400000).toISOString(),
+        city: 'Jakarta',
+        venue: 'GBK',
+        organizer: 'Test Organizer',
+        routeInfo: 'Start and finish at GBK',
+        facilities: ['Water station'],
+        photoSpots: ['Start'],
+        categories: [{ name: '5K', distanceKm: 5, price: 100000, quota: 10 }],
+      }),
+    });
+    assert.equal(response.status, 201);
+    return (await response.json()).data;
+  };
+
+  const event = await createEvent('Editable Organizer Run');
+  const registrationResponse = await fetch(`${baseUrl}/v1/registrations`, {
+    method: 'POST',
+    headers: runnerHeaders,
+    body: JSON.stringify({
+      eventId: event.id,
+      categoryId: event.categories[0].id,
+      runnerName: 'Event Runner',
+      jerseySize: 'M',
+      paymentMethod: 'QRIS',
+    }),
+  });
+  assert.equal(registrationResponse.status, 201);
+
+  const updatedDate = new Date(Date.now() + 90 * 86400000).toISOString();
+  const updateBody = {
+    ...event,
+    name: 'Updated Organizer Run',
+    description: 'Updated description',
+    date: updatedDate,
+    city: 'Bandung',
+    venue: 'Gasibu',
+    routeInfo: 'Updated route',
+    facilities: ['Water station', 'Medical station'],
+    photoSpots: ['Start', 'Finish'],
+    categories: [
+      {
+        ...event.categories[0],
+        name: '5K Updated',
+        quota: 20,
+      },
+    ],
+  };
+  const unauthorizedUpdate = await fetch(`${baseUrl}/v1/events/${event.id}`, {
+    method: 'PUT',
+    headers: {
+      'X-User-Email': 'someone-else@example.com',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(updateBody),
+  });
+  assert.equal(unauthorizedUpdate.status, 404);
+
+  const updateResponse = await fetch(`${baseUrl}/v1/events/${event.id}`, {
+    method: 'PUT',
+    headers: organizerHeaders,
+    body: JSON.stringify(updateBody),
+  });
+  assert.equal(updateResponse.status, 200);
+  const { data: updatedEvent } = await updateResponse.json();
+  assert.equal(updatedEvent.name, 'Updated Organizer Run');
+  assert.equal(updatedEvent.categories[0].registered, 1);
+  assert.equal(updatedEvent.categories[0].quota, 20);
+
+  const ticketsResponse = await fetch(`${baseUrl}/v1/registrations/me`, {
+    headers: { 'X-User-Email': 'event-runner@example.com' },
+  });
+  const [updatedTicket] = (await ticketsResponse.json()).data;
+  assert.equal(updatedTicket.eventName, 'Updated Organizer Run');
+  assert.equal(updatedTicket.venue, 'Gasibu');
+  assert.equal(updatedTicket.categoryName, '5K Updated');
+
+  const registeredEventDelete = await fetch(
+    `${baseUrl}/v1/events/${event.id}`,
+    { method: 'DELETE', headers: { 'X-User-Email': 'organizer@example.com' } },
+  );
+  assert.equal(registeredEventDelete.status, 409);
+
+  const organizerEventsResponse = await fetch(
+    `${baseUrl}/v1/events/organizer/me`,
+    { headers: { 'X-User-Email': 'organizer@example.com' } },
+  );
+  const organizerEvents = (await organizerEventsResponse.json()).data;
+  assert.ok(organizerEvents.some((item) => item.id === event.id));
+  assert.equal(
+    organizerEvents.some((item) => item.organizer === 'Pelari Kalcer Run Community'),
+    false,
+  );
+
+  const disposableEvent = await createEvent('Disposable Organizer Run');
+  const deleteResponse = await fetch(
+    `${baseUrl}/v1/events/${disposableEvent.id}`,
+    { method: 'DELETE', headers: { 'X-User-Email': 'organizer@example.com' } },
+  );
+  assert.equal(deleteResponse.status, 204);
+  const publicEvents = (await (await fetch(`${baseUrl}/v1/events`)).json()).data;
+  assert.equal(publicEvents.some((item) => item.id === disposableEvent.id), false);
+});

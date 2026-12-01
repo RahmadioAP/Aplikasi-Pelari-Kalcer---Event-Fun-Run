@@ -11,6 +11,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/model/models.dart';
 import '../../data/model/user_model.dart';
 import '../../data/repo/pelari_kalcer_repository.dart';
+import 'organizer_event_details_sheet.dart';
 import '../profile/profile_tab.dart';
 
 class OrganizerShell extends StatefulWidget {
@@ -25,6 +26,7 @@ class _OrganizerShellState extends State<OrganizerShell> {
   int _index = 0;
   late SessionUser _user;
   late Future<List<RunEvent>> _events;
+  RunEvent? _editingEvent;
 
   @override
   void initState() {
@@ -35,9 +37,9 @@ class _OrganizerShellState extends State<OrganizerShell> {
 
   Future<List<RunEvent>> _loadEvents() {
     final repo = context.read<PelariKalcerRepository>();
-    return repo.getEvents().then(
-      (events) =>
-          events.where((event) => event.organizer == widget.user.name).toList(),
+    return repo.getOrganizerEvents(
+      organizerEmail: _user.email,
+      organizerName: _user.name,
     );
   }
 
@@ -46,6 +48,53 @@ class _OrganizerShellState extends State<OrganizerShell> {
     setState(() {
       _events = events;
     });
+  }
+
+  void _editEvent(RunEvent event) {
+    setState(() {
+      _editingEvent = event;
+      _index = 1;
+    });
+  }
+
+  Future<void> _deleteEvent(RunEvent event) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.tr('Hapus event?')),
+        content: Text(
+          context.tr(
+            'Yakin ingin menghapus event {name}? Event yang memiliki peserta atau foto tidak dapat dihapus.',
+            {'name': event.name},
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.tr('Batal')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: Text(context.tr('Hapus')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await context.read<PelariKalcerRepository>().deleteEvent(
+        organizerEmail: _user.email,
+        organizerName: _user.name,
+        eventId: event.id,
+      );
+      if (!mounted) return;
+      showSnack(context, context.tr('Event berhasil dihapus.'));
+      _refresh();
+    } catch (error) {
+      if (mounted) showSnack(context, errorMessage(error), error: true);
+    }
   }
 
   @override
@@ -58,12 +107,19 @@ class _OrganizerShellState extends State<OrganizerShell> {
             user: _user,
             events: _events,
             onRefresh: _refresh,
+            onEdit: _editEvent,
+            onDelete: _deleteEvent,
           ),
           _CreateEventPage(
+            key: ValueKey(_editingEvent?.id ?? 'new-event'),
             user: _user,
-            onCreated: () {
+            event: _editingEvent,
+            onSaved: () {
               _refresh();
-              setState(() => _index = 0);
+              setState(() {
+                _editingEvent = null;
+                _index = 0;
+              });
             },
           ),
           ProfileTab(
@@ -101,11 +157,15 @@ class _OrganizerDashboard extends StatelessWidget {
   final SessionUser user;
   final Future<List<RunEvent>> events;
   final VoidCallback onRefresh;
+  final ValueChanged<RunEvent> onEdit;
+  final Future<void> Function(RunEvent) onDelete;
 
   const _OrganizerDashboard({
     required this.user,
     required this.events,
     required this.onRefresh,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   @override
@@ -139,6 +199,12 @@ class _OrganizerDashboard extends StatelessWidget {
                     ),
                   );
                 }
+                if (snapshot.hasError) {
+                  return MessageView(
+                    icon: Icons.error_outline_rounded,
+                    text: errorMessage(snapshot.error!),
+                  );
+                }
                 final data = snapshot.data ?? [];
                 if (data.isEmpty) {
                   return MessageView(
@@ -153,7 +219,6 @@ class _OrganizerDashboard extends StatelessWidget {
                       .map(
                         (event) => Container(
                           margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(16),
@@ -161,35 +226,53 @@ class _OrganizerDashboard extends StatelessWidget {
                               color: AppColors.lineOf(context),
                             ),
                           ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.event_rounded,
-                                color: AppColors.primary,
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(16),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => _showOrganizerEventDetails(
+                                context,
+                                event,
+                                onEdit,
+                                onDelete,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Row(
                                   children: [
-                                    Text(
-                                      event.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
+                                    Icon(
+                                      Icons.event_rounded,
+                                      color: AppColors.primary,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            event.name,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${event.city} • ${event.venue}',
+                                            style: TextStyle(
+                                              color: AppColors.mutedOf(context),
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${event.city} • ${event.venue}',
-                                      style: TextStyle(
-                                        color: AppColors.mutedOf(context),
-                                        fontSize: 12,
-                                      ),
-                                    ),
+                                    const Icon(Icons.chevron_right_rounded),
                                   ],
                                 ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       )
@@ -204,10 +287,34 @@ class _OrganizerDashboard extends StatelessWidget {
   }
 }
 
+void _showOrganizerEventDetails(
+  BuildContext context,
+  RunEvent event,
+  ValueChanged<RunEvent> onEdit,
+  Future<void> Function(RunEvent) onDelete,
+) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => OrganizerEventDetailsPage(
+        event: event,
+        onEdit: onEdit,
+        onDelete: onDelete,
+      ),
+    ),
+  );
+}
+
 class _CreateEventPage extends StatefulWidget {
   final SessionUser user;
-  final VoidCallback onCreated;
-  const _CreateEventPage({required this.user, required this.onCreated});
+  final RunEvent? event;
+  final VoidCallback onSaved;
+
+  const _CreateEventPage({
+    super.key,
+    required this.user,
+    required this.onSaved,
+    this.event,
+  });
 
   @override
   State<_CreateEventPage> createState() => _CreateEventPageState();
@@ -236,6 +343,33 @@ class _CreateEventPageState extends State<_CreateEventPage> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    final event = widget.event;
+    if (event == null) return;
+
+    _name.text = event.name;
+    _description.text = event.description;
+    _city.text = event.city;
+    _venue.text = event.venue;
+    _route.text = event.routeInfo;
+    _photoSpots.text = event.photoSpots.join(', ');
+    _date = event.date;
+    _startTime = TimeOfDay.fromDateTime(event.date);
+    _imageUrl = event.imageUrl;
+    _facilities
+      ..clear()
+      ..addAll(event.facilities);
+    if (event.categories.isNotEmpty) {
+      final category = event.categories.first;
+      _categoryName.text = category.name;
+      _distance.text = '${category.distanceKm}';
+      _price.text = '${category.price}';
+      _quota.text = '${category.quota}';
+    }
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _description.dispose();
@@ -251,11 +385,15 @@ class _CreateEventPageState extends State<_CreateEventPage> {
   }
 
   Future<void> _pickDate() async {
+    final today = DateTime.now();
+    final firstDate = widget.event?.isPast == true
+        ? DateTime(widget.event!.date.year, widget.event!.date.month, 1)
+        : DateTime(today.year, today.month, today.day);
     final value = await showDatePicker(
       context: context,
       initialDate: _date,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 730)),
+      firstDate: firstDate,
+      lastDate: DateTime(today.year, today.month, today.day + 730),
     );
     if (value != null) {
       setState(() {
@@ -338,7 +476,12 @@ class _CreateEventPageState extends State<_CreateEventPage> {
     final today = DateTime.now();
     final selectedDate = DateTime(_date.year, _date.month, _date.day);
     final todayDate = DateTime(today.year, today.month, today.day);
-    if (selectedDate.isBefore(todayDate)) {
+    final originalDate = widget.event?.date;
+    final keepingOriginalPastDate =
+        originalDate != null &&
+        selectedDate ==
+            DateTime(originalDate.year, originalDate.month, originalDate.day);
+    if (selectedDate.isBefore(todayDate) && !keepingOriginalPastDate) {
       showSnack(
         context,
         context.tr('Tanggal event tidak boleh sudah lewat.'),
@@ -347,10 +490,21 @@ class _CreateEventPageState extends State<_CreateEventPage> {
       return;
     }
 
+    final existingCategories = widget.event?.categories ?? const [];
+    if (existingCategories.isNotEmpty &&
+        quota < existingCategories.first.registered) {
+      showSnack(
+        context,
+        context.tr('Kuota tidak boleh kurang dari jumlah peserta terdaftar.'),
+        error: true,
+      );
+      return;
+    }
+
     setState(() => _busy = true);
     try {
       final event = RunEvent(
-        id: '',
+        id: widget.event?.id ?? '',
         name: _name.text.trim(),
         description: _description.text.trim(),
         imageUrl: _imageUrl,
@@ -363,45 +517,58 @@ class _CreateEventPageState extends State<_CreateEventPage> {
         photoSpots: photoSpots,
         categories: [
           RaceCategory(
-            id: 'category-1',
+            id: existingCategories.isEmpty
+                ? 'category-1'
+                : existingCategories.first.id,
             name: _categoryName.text.trim().isEmpty
                 ? '${_distance.text.trim()}K'
                 : _categoryName.text.trim(),
             distanceKm: distance,
             price: price,
             quota: quota,
+            registered: existingCategories.isEmpty
+                ? 0
+                : existingCategories.first.registered,
           ),
+          ...existingCategories
+              .skip(1)
+              .map(
+                (category) => RaceCategory(
+                  id: category.id,
+                  name: category.name,
+                  distanceKm: category.distanceKm,
+                  price: category.price,
+                  quota: category.quota,
+                  registered: category.registered,
+                ),
+              ),
         ],
       );
-      await context.read<PelariKalcerRepository>().createEvent(
-        organizerEmail: widget.user.email,
-        organizerName: widget.user.name,
-        event: event,
-      );
+      final repository = context.read<PelariKalcerRepository>();
+      if (widget.event == null) {
+        await repository.createEvent(
+          organizerEmail: widget.user.email,
+          organizerName: widget.user.name,
+          event: event,
+        );
+      } else {
+        await repository.updateEvent(
+          organizerEmail: widget.user.email,
+          organizerName: widget.user.name,
+          event: event,
+        );
+      }
       if (!mounted) return;
       showSnack(
         context,
-        context.tr('Event berhasil dibuat dan tampil untuk pelari.'),
+        context.tr(
+          widget.event == null
+              ? 'Event berhasil dibuat dan tampil untuk pelari.'
+              : 'Event berhasil diperbarui dan tampil untuk pelari.',
+        ),
       );
-      widget.onCreated();
-      _name.clear();
-      _description.clear();
-      _city.clear();
-      _venue.clear();
-      _route.clear();
-      _categoryName.text = 'Fun Run';
-      _distance.text = '5';
-      _price.text = '150000';
-      _quota.text = '500';
-      _photoSpots.text = 'Start, Rute, Finish';
-      setState(() {
-        _date = DateTime.now().add(const Duration(days: 30));
-        _startTime = const TimeOfDay(hour: 6, minute: 0);
-        _imageUrl = 'assets/images/fun_run/fun_run_01.jpg';
-        _facilities
-          ..clear()
-          ..addAll(const ['Medical station', 'Nomor BIB', 'Foto dokumentasi']);
-      });
+      widget.onSaved();
+      if (widget.event == null) _resetForm();
     } catch (e) {
       if (mounted) showSnack(context, errorMessage(e), error: true);
     } finally {
@@ -418,7 +585,9 @@ class _CreateEventPageState extends State<_CreateEventPage> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(
-              context.tr('Buat Event Baru'),
+              context.tr(
+                widget.event == null ? 'Buat Event Baru' : 'Edit Event',
+              ),
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 16),
@@ -462,7 +631,11 @@ class _CreateEventPageState extends State<_CreateEventPage> {
             _field(_quota, 'Kuota peserta', number: true),
             const SizedBox(height: 16),
             PrimaryButton(
-              label: context.tr('Publikasikan Event'),
+              label: context.tr(
+                widget.event == null
+                    ? 'Publikasikan Event'
+                    : 'Simpan perubahan',
+              ),
               loading: _busy,
               onPressed: _submit,
             ),
@@ -470,6 +643,27 @@ class _CreateEventPageState extends State<_CreateEventPage> {
         ),
       ),
     );
+  }
+
+  void _resetForm() {
+    _name.clear();
+    _description.clear();
+    _city.clear();
+    _venue.clear();
+    _route.clear();
+    _categoryName.text = 'Fun Run';
+    _distance.text = '5';
+    _price.text = '150000';
+    _quota.text = '500';
+    _photoSpots.text = 'Start, Rute, Finish';
+    setState(() {
+      _date = DateTime.now().add(const Duration(days: 30));
+      _startTime = const TimeOfDay(hour: 6, minute: 0);
+      _imageUrl = 'assets/images/fun_run/fun_run_01.jpg';
+      _facilities
+        ..clear()
+        ..addAll(const ['Medical station', 'Nomor BIB', 'Foto dokumentasi']);
+    });
   }
 
   Future<void> _pickCoverImage() async {

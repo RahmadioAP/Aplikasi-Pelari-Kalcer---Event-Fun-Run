@@ -476,7 +476,126 @@ void main() {
     expect(event.name, 'Kalcer Organizer Run');
     expect(events.any((e) => e.id == event.id), isTrue);
   });
+
+  test('mock: perubahan event tersinkron ke daftar dan tiket pelari', () async {
+    final repo = MockPelariKalcerRepository();
+    final organizerEmail = 'organizer@example.com';
+    const organizerName = 'Organizer Test';
+    final created = await repo.createEvent(
+      organizerEmail: organizerEmail,
+      organizerName: organizerName,
+      event: _organizerEvent(),
+    );
+    await repo.registerForEvent(
+      userEmail: 'runner@example.com',
+      userName: 'Runner',
+      event: created,
+      category: created.categories.first,
+      jerseySize: 'M',
+      paymentMethod: 'QRIS',
+    );
+
+    final updated = await repo.updateEvent(
+      organizerEmail: organizerEmail,
+      organizerName: organizerName,
+      event: RunEvent(
+        id: created.id,
+        name: 'Updated Kalcer Run',
+        description: 'Updated details',
+        imageUrl: created.imageUrl,
+        date: DateTime.now().add(const Duration(days: 45)),
+        city: 'Bandung',
+        venue: 'Gasibu',
+        organizer: organizerName,
+        routeInfo: 'Updated route',
+        facilities: const ['Medical station'],
+        photoSpots: const ['Finish'],
+        categories: [
+          RaceCategory(
+            id: created.categories.first.id,
+            name: 'Updated 5K',
+            distanceKm: 5,
+            price: 175000,
+            quota: 20,
+          ),
+        ],
+      ),
+    );
+
+    final visibleToRunners = await repo.getEvents();
+    final [ticket] = await repo.getMyRegistrations('runner@example.com');
+    expect(
+      visibleToRunners.singleWhere((event) => event.id == created.id).name,
+      updated.name,
+    );
+    expect(updated.categories.first.registered, 1);
+    expect(ticket.eventName, updated.name);
+    expect(ticket.eventDate, updated.date);
+    expect(ticket.venue, updated.venue);
+    expect(ticket.city, updated.city);
+    expect(ticket.categoryName, 'Updated 5K');
+    await expectLater(
+      repo.deleteEvent(
+        organizerEmail: organizerEmail,
+        organizerName: organizerName,
+        eventId: created.id,
+      ),
+      throwsException,
+    );
+  });
+
+  test('mock: event terhapus tidak lagi tampil untuk pelari', () async {
+    final repo = MockPelariKalcerRepository();
+    const organizerEmail = 'organizer@example.com';
+    const organizerName = 'Organizer Test';
+    final created = await repo.createEvent(
+      organizerEmail: organizerEmail,
+      organizerName: organizerName,
+      event: _organizerEvent(),
+    );
+
+    await repo.deleteEvent(
+      organizerEmail: organizerEmail,
+      organizerName: organizerName,
+      eventId: created.id,
+    );
+
+    expect(
+      (await repo.getEvents()).any((event) => event.id == created.id),
+      isFalse,
+    );
+    expect(
+      (await repo.getOrganizerEvents(
+        organizerEmail: organizerEmail,
+        organizerName: organizerName,
+      )).any((event) => event.id == created.id),
+      isFalse,
+    );
+  });
 }
+
+RunEvent _organizerEvent() => RunEvent(
+  id: '',
+  name: 'Kalcer Organizer Run',
+  description: 'Event organizer',
+  imageUrl: 'assets/images/fun_run/fun_run_01.jpg',
+  date: DateTime.now().add(const Duration(days: 30)),
+  city: 'Jakarta',
+  venue: 'GBK',
+  organizer: 'Organizer Test',
+  routeInfo: '5K',
+  facilities: const ['Medical station'],
+  photoSpots: const ['Start'],
+  categories: [
+    RaceCategory(
+      id: 'organizer-category',
+      name: '5K',
+      distanceKm: 5,
+      price: 150000,
+      quota: 10,
+    ),
+  ],
+);
 
 class _EmptyEventsRepository extends MockPelariKalcerRepository {
   @override

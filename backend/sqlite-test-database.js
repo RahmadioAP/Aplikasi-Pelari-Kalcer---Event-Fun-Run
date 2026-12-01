@@ -9,7 +9,7 @@ const schema = `
     facilities TEXT NOT NULL, photo_spots TEXT NOT NULL, created_by TEXT NOT NULL
   );
   CREATE TABLE categories (
-    id TEXT PRIMARY KEY, event_id TEXT NOT NULL REFERENCES events(id),
+    id TEXT PRIMARY KEY, event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
     name TEXT NOT NULL, distance_km REAL NOT NULL, price INTEGER NOT NULL,
     quota INTEGER NOT NULL, registered INTEGER NOT NULL DEFAULT 0
   );
