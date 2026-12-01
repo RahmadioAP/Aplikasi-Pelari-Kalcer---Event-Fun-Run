@@ -151,12 +151,14 @@ class PrimaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool loading;
   final IconData? icon;
+  final double borderRadius;
   const PrimaryButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.loading = false,
     this.icon,
+    this.borderRadius = 14,
   });
 
   @override
@@ -173,7 +175,7 @@ class PrimaryButton extends StatelessWidget {
           disabledForegroundColor: Colors.white70,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(borderRadius),
           ),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),

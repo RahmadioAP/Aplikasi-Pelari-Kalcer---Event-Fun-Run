@@ -314,20 +314,23 @@ class _UploadTabState extends State<UploadTab> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _spot,
+                key: ValueKey(_event?.id),
+                initialValue: _spot,
                 isExpanded: true,
                 decoration: fieldDecoration(
                   'Titik lokasi foto',
                   icon: Icons.place_outlined,
                 ),
                 items: [
-                  for (final s in _event?.photoSpots ?? const <String>[])
+                  for (final s in _event?.photoLocations ?? const <String>[])
                     DropdownMenuItem(
                       value: s,
                       child: Text(s, overflow: TextOverflow.ellipsis),
                     ),
                 ],
-                onChanged: (v) => setState(() => _spot = v),
+                onChanged: _event == null
+                    ? null
+                    : (v) => setState(() => _spot = v),
               ),
               const SizedBox(height: 12),
               TextField(

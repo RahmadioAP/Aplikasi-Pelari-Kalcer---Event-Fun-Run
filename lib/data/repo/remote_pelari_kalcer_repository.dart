@@ -64,7 +64,7 @@ class RemotePelariKalcerRepository implements PelariKalcerRepository {
     'organizer': organizerName,
     'routeInfo': event.routeInfo,
     'facilities': event.facilities,
-    'photoSpots': event.photoSpots,
+    'photoSpots': event.photoLocations,
     'categories': event.categories
         .map(
           (category) => {

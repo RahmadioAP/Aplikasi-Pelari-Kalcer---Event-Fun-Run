@@ -174,6 +174,7 @@ test('REST API supports events, registration, and the photographer photo flow', 
       city: 'Bandung',
       venue: 'Gasibu',
       organizer: 'Test Organizer',
+      routeInfo: 'Start → Jl. Asia Afrika → Finish.',
       categories: [{ name: '5K', distanceKm: 5, price: 100000, quota: 200 }],
       photoSpots: ['Start'],
     }),
@@ -181,6 +182,11 @@ test('REST API supports events, registration, and the photographer photo flow', 
   assert.equal(createEventResponse.status, 201);
   const { data: createdEvent } = await createEventResponse.json();
   assert.equal(createdEvent.city, 'Bandung');
+  assert.deepEqual(createdEvent.photoSpots, [
+    'Start',
+    'Jl. Asia Afrika',
+    'Finish',
+  ]);
 
   const filteredResponse = await fetch(`${baseUrl}/v1/events?q=surabaya&distance=5`);
   const { data: filteredEvents } = await filteredResponse.json();
@@ -224,7 +230,7 @@ test('REST API supports events, registration, and the photographer photo flow', 
 
   const form = new FormData();
   form.set('eventId', event.id);
-  form.set('spot', event.photoSpots[0]);
+  form.set('spot', 'Jl. Raya Darmo');
   form.set('bibs', registration.bib);
   form.set('price', '15000');
   form.set('photographerName', 'Test Photographer');
@@ -245,7 +251,7 @@ test('REST API supports events, registration, and the photographer photo flow', 
   assert.equal((await photographerPhotosResponse.json()).data.length, 1);
 
   const searchResponse = await fetch(
-    `${baseUrl}/v1/photos?eventId=${event.id}&bib=${registration.bib}`,
+    `${baseUrl}/v1/photos?eventId=${event.id}&bib=${registration.bib}&spot=${encodeURIComponent('Jl. Raya Darmo')}`,
     { headers: identity },
   );
   const searchResults = (await searchResponse.json()).data;

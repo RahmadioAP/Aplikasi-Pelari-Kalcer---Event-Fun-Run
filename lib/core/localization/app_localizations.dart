@@ -439,6 +439,8 @@ const _englishTranslations = <String, String>{
   'Kota': 'City',
   'Lokasi / venue': 'Location / venue',
   'Informasi rute': 'Route information',
+  'Pisahkan titik rute dengan tanda panah (→) agar menjadi pilihan lokasi foto.':
+      'Separate route points with arrows (→) to use them as photo location options.',
   'Sampul event': 'Event cover',
   'Unggah gambar': 'Upload image',
   'Fasilitas': 'Facilities',
@@ -447,6 +449,8 @@ const _englishTranslations = <String, String>{
   'Jersey eksklusif': 'Exclusive jersey',
   'Medali finisher': 'Finisher medal',
   'Titik foto (pisahkan koma)': 'Photo locations (separate with commas)',
+  'Titik foto cadangan (jika rute tidak memakai panah)':
+      'Fallback photo locations (if the route has no arrows)',
   'Nama kategori': 'Category name',
   'Jarak (km)': 'Distance (km)',
   'Harga pendaftaran': 'Registration fee',

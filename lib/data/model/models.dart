@@ -61,6 +61,11 @@ class RunEvent {
 
   bool get isPast => date.isBefore(DateTime.now());
 
+  List<String> get photoLocations {
+    final points = routePointsFromInfo(routeInfo);
+    return points.isNotEmpty ? points : photoSpots;
+  }
+
   RaceCategory? get registrationCategory {
     if (categories.isEmpty) return null;
     return categories.reduce((a, b) => a.price <= b.price ? a : b);
@@ -85,6 +90,24 @@ class RunEvent {
         .map((e) => RaceCategory.fromJson(e as Map<String, dynamic>))
         .toList(),
   );
+}
+
+List<String> routePointsFromInfo(String routeInfo) {
+  final separators = RegExp(r'\s*(?:→|->|➜|⇒)\s*|\s+[-–—]\s+');
+  if (!separators.hasMatch(routeInfo)) return const [];
+
+  final points = <String>[];
+  final seen = <String>{};
+  for (final segment in routeInfo.split(separators)) {
+    final point = segment
+        .trim()
+        .replaceAll(RegExp(r'^[,.;:]+|[,.;:]+$'), '')
+        .trim();
+    if (point.isNotEmpty && seen.add(point.toLowerCase())) {
+      points.add(point);
+    }
+  }
+  return points;
 }
 
 class Registration {

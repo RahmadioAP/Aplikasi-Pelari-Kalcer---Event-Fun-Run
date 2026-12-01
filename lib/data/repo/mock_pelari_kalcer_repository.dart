@@ -73,7 +73,7 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
       organizer: organizerName,
       routeInfo: event.routeInfo,
       facilities: event.facilities,
-      photoSpots: event.photoSpots,
+      photoSpots: event.photoLocations,
       categories: event.categories,
     );
     _events.insert(0, created);
@@ -140,7 +140,7 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
       organizer: organizerName,
       routeInfo: event.routeInfo,
       facilities: event.facilities,
-      photoSpots: event.photoSpots,
+      photoSpots: event.photoLocations,
       categories: updatedCategories,
     );
     _events[eventIndex] = updated;
@@ -994,7 +994,7 @@ List<EventPhoto> _seedPhotos(List<RunEvent> events) {
         id: 'seed-photo-$i',
         eventId: ev.id,
         eventName: ev.name,
-        spot: ev.photoSpots[i % ev.photoSpots.length],
+        spot: ev.photoLocations[i % ev.photoLocations.length],
         photographerEmail: who[0],
         photographerName: who[1],
         imageUrl:

@@ -54,6 +54,12 @@ body `{ "message": "teks untuk pengguna" }`.
 }
 ```
 
+`routeInfo` may separate route points with `→`, `->`, `➜`, `⇒`, or a spaced
+dash (` - `, ` – `, ` — `). When it does, those points become the shared
+photo-location options for runner search and photographer uploads. If the
+route has no separators, `photoSpots` remains the fallback list. Uploaded
+`spot` values must match one of these options.
+
 **Registration**
 `id, eventId, eventName, eventDate, venue, city, categoryName, bib, runnerName, runnerEmail, jerseySize, amount, paymentMethod, code, createdAt`
 

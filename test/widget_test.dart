@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart'
     show
         Container,
+        DropdownButton,
+        DropdownMenu,
         Icons,
         Image,
         Locale,
@@ -8,6 +10,7 @@ import 'package:flutter/material.dart'
         Scaffold,
         Size,
         SizedBox,
+        TextField,
         Text;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,9 +23,107 @@ import 'package:pelari_kalcer/data/model/user_model.dart';
 import 'package:pelari_kalcer/data/repo/mock_pelari_kalcer_repository.dart';
 import 'package:pelari_kalcer/features/runner/event_detail_screen.dart';
 import 'package:pelari_kalcer/features/runner/events_tab.dart';
+import 'package:pelari_kalcer/features/runner/photos_tab.dart';
 import 'package:pelari_kalcer/features/runner/runner_cubits.dart';
+import 'package:pelari_kalcer/data/repo/pelari_kalcer_repository.dart';
 
 void main() {
+  testWidgets('photo locations follow the selected event', (tester) async {
+    final events = [
+      _photoEvent(
+        'event-alpha',
+        'Run Alpha',
+        'Start Gate → Central Park → Finish Line.',
+        const ['Legacy Spot'],
+      ),
+      _photoEvent(
+        'event-beta',
+        'Run Beta',
+        'Start → River Loop → Finish.',
+        const ['Old Water Station'],
+      ),
+    ];
+    final repository = _PhotoSpotsRepository(events);
+
+    await tester.pumpWidget(
+      RepositoryProvider<PelariKalcerRepository>.value(
+        value: repository,
+        child: MaterialApp(
+          home: Scaffold(
+            body: PhotosTab(
+              user: const SessionUser(
+                email: 'runner@example.com',
+                name: 'Runner',
+                role: 'runner',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final locationDropdownFinder = find.byType(DropdownButton<String>);
+    var locationDropdown = tester.widget<DropdownButton<String>>(
+      locationDropdownFinder,
+    );
+    expect(locationDropdown.onChanged, isNull);
+
+    await tester.tap(find.byType(DropdownMenu<RunEvent>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Run Alpha'));
+    await tester.pumpAndSettle();
+
+    locationDropdown = tester.widget<DropdownButton<String>>(
+      locationDropdownFinder,
+    );
+    expect(locationDropdown.items!.map((item) => item.value), [
+      '',
+      'Start Gate',
+      'Central Park',
+      'Finish Line',
+    ]);
+    expect(locationDropdown.value, isNull);
+    expect(
+      locationDropdown.menuWidth,
+      closeTo(tester.getSize(locationDropdownFinder).width + 32, 0.1),
+    );
+
+    await tester.tap(locationDropdownFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('Start Gate'), findsOneWidget);
+    expect(find.text('Central Park'), findsOneWidget);
+    await tester.tap(find.text('Central Park'));
+    await tester.pumpAndSettle();
+
+    locationDropdown = tester.widget<DropdownButton<String>>(
+      locationDropdownFinder,
+    );
+    expect(locationDropdown.value, 'Central Park');
+
+    final eventSearch = find.byType(TextField).first;
+    await tester.tap(eventSearch);
+    await tester.enterText(eventSearch, 'Run Beta');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Run Beta').last);
+    await tester.pumpAndSettle();
+
+    locationDropdown = tester.widget<DropdownButton<String>>(
+      locationDropdownFinder,
+    );
+    expect(locationDropdown.items!.map((item) => item.value), [
+      '',
+      'Start',
+      'River Loop',
+      'Finish',
+    ]);
+    expect(locationDropdown.value, isNull);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('bundled event cover assets load through NetImage', (
     tester,
   ) async {
@@ -611,5 +712,35 @@ class _SingleEventRepository extends MockPelariKalcerRepository {
   @override
   Future<List<RunEvent>> getEvents({String query = '', int? distanceKm}) async {
     return [event];
+  }
+}
+
+RunEvent _photoEvent(
+  String id,
+  String name,
+  String routeInfo,
+  List<String> photoSpots,
+) => RunEvent(
+  id: id,
+  name: name,
+  description: '',
+  imageUrl: '',
+  date: DateTime.now().add(const Duration(days: 30)),
+  city: 'Jakarta',
+  venue: 'GBK',
+  organizer: 'Organizer',
+  routeInfo: routeInfo,
+  facilities: const [],
+  photoSpots: photoSpots,
+  categories: const [],
+);
+
+class _PhotoSpotsRepository extends MockPelariKalcerRepository {
+  final List<RunEvent> events;
+  _PhotoSpotsRepository(this.events);
+
+  @override
+  Future<List<RunEvent>> getEvents({String query = '', int? distanceKm}) async {
+    return events;
   }
 }

@@ -459,12 +459,16 @@ class _CreateEventPageState extends State<_CreateEventPage> {
       );
       return;
     }
-    final photoSpots = _photoSpots.text
+    final fallbackPhotoSpots = _photoSpots.text
         .split(',')
         .map((spot) => spot.trim())
         .where((spot) => spot.isNotEmpty)
         .toSet()
         .toList();
+    final routePoints = routePointsFromInfo(_route.text);
+    final photoSpots = routePoints.isNotEmpty
+        ? routePoints
+        : fallbackPhotoSpots;
     if (photoSpots.isEmpty) {
       showSnack(
         context,
@@ -596,6 +600,18 @@ class _CreateEventPageState extends State<_CreateEventPage> {
             _field(_city, 'Kota'),
             _field(_venue, 'Lokasi / venue'),
             _field(_route, 'Informasi rute', maxLines: 3),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, right: 4, bottom: 12),
+              child: Text(
+                context.tr(
+                  'Pisahkan titik rute dengan tanda panah (→) agar menjadi pilihan lokasi foto.',
+                ),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.mutedOf(context),
+                ),
+              ),
+            ),
             Row(
               children: [
                 Expanded(
@@ -624,7 +640,12 @@ class _CreateEventPageState extends State<_CreateEventPage> {
             const SizedBox(height: 12),
             _facilitySelector(),
             const SizedBox(height: 12),
-            _field(_photoSpots, 'Titik foto (pisahkan koma)', maxLines: 2),
+            _field(
+              _photoSpots,
+              'Titik foto cadangan (jika rute tidak memakai panah)',
+              maxLines: 2,
+              isRequired: false,
+            ),
             _field(_categoryName, 'Nama kategori'),
             _field(_distance, 'Jarak (km)', number: true),
             _field(_price, 'Harga pendaftaran', number: true),
@@ -950,6 +971,7 @@ class _CreateEventPageState extends State<_CreateEventPage> {
     String label, {
     int maxLines = 1,
     bool number = false,
+    bool isRequired = true,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -959,21 +981,20 @@ class _CreateEventPageState extends State<_CreateEventPage> {
         keyboardType: number ? TextInputType.number : TextInputType.text,
         decoration: InputDecoration(labelText: context.tr(label)),
         validator: (value) {
-          if (value == null || value.trim().isEmpty) {
+          final text = value?.trim() ?? '';
+          if (isRequired && text.isEmpty) {
             return context.tr('{label} wajib diisi', {
               'label': context.tr(label),
             });
           }
           if (number &&
               label == 'Jarak (km)' &&
-              double.tryParse(value.trim().replaceAll(',', '.')) == null) {
+              double.tryParse(text.replaceAll(',', '.')) == null) {
             return context.tr('{label} harus berupa angka', {
               'label': context.tr(label),
             });
           }
-          if (number &&
-              label != 'Jarak (km)' &&
-              int.tryParse(value.trim()) == null) {
+          if (number && label != 'Jarak (km)' && int.tryParse(text) == null) {
             return context.tr('{label} harus berupa angka', {
               'label': context.tr(label),
             });

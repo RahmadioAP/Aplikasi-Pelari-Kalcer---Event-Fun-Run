@@ -41,7 +41,7 @@ class _PhotosViewState extends State<_PhotosView> {
       .getEvents();
   final _bib = TextEditingController();
   RunEvent? _event;
-  String _spot = '';
+  String? _spot;
   final Set<String> _selected = {};
   bool _buying = false;
 
@@ -62,7 +62,7 @@ class _PhotosViewState extends State<_PhotosView> {
     context.read<PhotoSearchCubit>().search(
       event: e.id,
       bibNumber: _bib.text.trim(),
-      spotName: _spot,
+      spotName: _spot ?? '',
     );
   }
 
@@ -150,13 +150,28 @@ class _PhotosViewState extends State<_PhotosView> {
                       selectedEvent: _event,
                       onSelected: (e) => setState(() {
                         _event = e;
-                        _spot = '';
+                        _spot = null;
                       }),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        const fieldHeight = 56.0;
+                        final photoSpots = (_event?.photoLocations ?? const [])
+                            .map((spot) => spot.trim())
+                            .where((spot) => spot.isNotEmpty)
+                            .toSet()
+                            .toList();
+                        final menuHeightLimit =
+                            (MediaQuery.sizeOf(context).height * .22)
+                                .clamp(120.0, 180.0)
+                                .toDouble();
+                        final locationMenuHeight =
+                            ((photoSpots.length + 1) * 48.0 + 16)
+                                .clamp(64.0, menuHeightLimit)
+                                .toDouble();
+                        final bibField = SizedBox(
+                          height: fieldHeight,
                           child: TextField(
                             controller: _bib,
                             keyboardType: TextInputType.number,
@@ -166,41 +181,101 @@ class _PhotosViewState extends State<_PhotosView> {
                             ),
                             onSubmitted: (_) => _search(),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: DropdownButtonFormField<String>(
-                            value: _spot,
-                            isExpanded: true,
-                            decoration: fieldDecoration(
-                              'Lokasi',
-                              icon: Icons.place_outlined,
-                            ),
-                            items: [
-                              DropdownMenuItem(
-                                value: '',
-                                child: Text(context.tr('Semua')),
-                              ),
-                              for (final s
-                                  in _event?.photoSpots ?? const <String>[])
-                                DropdownMenuItem(
-                                  value: s,
-                                  child: Text(
-                                    s,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                        );
+                        final locationField = SizedBox(
+                          height: fieldHeight,
+                          child: FormField<String>(
+                            key: ValueKey(_event?.id),
+                            initialValue: _spot,
+                            builder: (field) => InputDecorator(
+                              isEmpty: field.value == null,
+                              decoration: InputDecoration(
+                                enabled: _event != null,
+                                prefixIcon: const Icon(Icons.place_outlined),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
                                 ),
-                            ],
-                            onChanged: (v) => setState(() => _spot = v ?? ''),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) =>
+                                      DropdownButton<String>(
+                                        value: field.value,
+                                        isExpanded: true,
+                                        isDense: true,
+                                        itemHeight: 48,
+                                        menuWidth: constraints.maxWidth + 32,
+                                        borderRadius: BorderRadius.circular(20),
+                                        dropdownColor: AppColors.isDark(context)
+                                            ? AppColors.darkSurface
+                                            : AppColors.paper,
+                                        menuMaxHeight: locationMenuHeight,
+                                        hint: Text(
+                                          context.tr(
+                                            _event == null
+                                                ? 'Pilih event dulu.'
+                                                : 'Lokasi',
+                                          ),
+                                          style: TextStyle(
+                                            color: AppColors.mutedOf(context),
+                                          ),
+                                        ),
+                                        items: [
+                                          if (_event != null)
+                                            DropdownMenuItem(
+                                              value: '',
+                                              child: Text(context.tr('Semua')),
+                                            ),
+                                          for (final s in photoSpots)
+                                            DropdownMenuItem(
+                                              value: s,
+                                              child: Text(
+                                                s,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                        ],
+                                        onChanged: _event == null
+                                            ? null
+                                            : (value) {
+                                                field.didChange(value);
+                                                setState(() => _spot = value);
+                                              },
+                                      ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        );
+
+                        if (constraints.maxWidth < 340) {
+                          return Column(
+                            children: [
+                              bibField,
+                              const SizedBox(height: 10),
+                              locationField,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: bibField),
+                            const SizedBox(width: 10),
+                            Expanded(child: locationField),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 10),
-                    PrimaryButton(
-                      label: context.tr('Cari foto'),
-                      icon: Icons.search,
-                      onPressed: _search,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: PrimaryButton(
+                        label: context.tr('Cari foto'),
+                        icon: Icons.search,
+                        onPressed: _search,
+                        borderRadius: 22,
+                      ),
                     ),
                     if (AppConfig.useMock)
                       Padding(

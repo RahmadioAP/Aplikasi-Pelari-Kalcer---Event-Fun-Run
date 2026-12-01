@@ -62,6 +62,18 @@ function stringList(value, label, maxItems = 30) {
   return value.map((item) => requiredText(item, label, 120));
 }
 
+function routePointsFromInfo(routeInfo) {
+  const separators = /\s*(?:→|->|➜|⇒)\s*|\s+[-–—]\s+/u;
+  if (!separators.test(routeInfo)) return [];
+
+  return [...new Set(
+    routeInfo
+      .split(separators)
+      .map((segment) => segment.trim().replace(/^[,.;:]+|[,.;:]+$/gu, '').trim())
+      .filter(Boolean),
+  )];
+}
+
 function eventInput(body) {
   const name = requiredText(body.name, 'Nama event');
   const city = requiredText(body.city, 'Kota');
@@ -98,6 +110,9 @@ function eventInput(body) {
     fail(400, 'ID kategori tidak boleh duplikat.');
   }
 
+  const routeInfo = String(body.routeInfo ?? '');
+  const routePoints = routePointsFromInfo(routeInfo);
+
   return {
     name,
     description: String(body.description ?? ''),
@@ -106,9 +121,11 @@ function eventInput(body) {
     city,
     venue,
     organizer,
-    routeInfo: String(body.routeInfo ?? ''),
+    routeInfo,
     facilities: stringList(body.facilities ?? [], 'Fasilitas'),
-    photoSpots: stringList(body.photoSpots ?? [], 'Titik foto'),
+    photoSpots: routePoints.length
+      ? routePoints
+      : stringList(body.photoSpots ?? [], 'Titik foto'),
     categories,
   };
 }
@@ -816,7 +833,11 @@ export async function createApp({
 
         const event = await findEvent(db, eventId);
         if (!event) fail(404, 'Event tidak ditemukan.');
-        if (event.photoSpots.length && !event.photoSpots.includes(spot)) {
+        const allowedSpots = new Set([
+          ...event.photoSpots,
+          ...routePointsFromInfo(event.routeInfo),
+        ]);
+        if (allowedSpots.size && !allowedSpots.has(spot)) {
           fail(400, 'Titik foto tidak terdaftar pada event ini.');
         }
         const id = randomUUID();

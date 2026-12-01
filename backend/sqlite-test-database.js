@@ -56,6 +56,7 @@ const events = [
     name: 'Surabaya Sunrise Fun Run',
     city: 'Surabaya',
     venue: 'Taman Bungkul',
+    routeInfo: 'Start Taman Bungkul → Jl. Raya Darmo → Finish Taman Bungkul.',
     photoSpots: ['Start'],
     categories: [
       { id: 'surabaya-5k', name: '5K', distance: 5, price: 95000 },
@@ -93,7 +94,7 @@ export function createSqliteTestDatabase() {
       event.city,
       event.venue,
       event.name,
-      '',
+      event.routeInfo ?? '',
       '[]',
       JSON.stringify(event.photoSpots),
       'test',
