@@ -42,7 +42,10 @@ class _OrganizerShellState extends State<OrganizerShell> {
   }
 
   void _refresh() {
-    setState(() => _events = _loadEvents());
+    final events = _loadEvents();
+    setState(() {
+      _events = events;
+    });
   }
 
   @override
