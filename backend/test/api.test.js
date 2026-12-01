@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
-import { createDatabase } from '../src/database.js';
+import { createSqliteTestDatabase } from '../sqlite-test-database.js';
 
 let server;
 let db;
@@ -13,7 +13,7 @@ let temporaryDirectory;
 
 before(async () => {
   temporaryDirectory = await mkdtemp(join(tmpdir(), 'pelari-kalcer-api-'));
-  db = createDatabase(':memory:');
+  db = createSqliteTestDatabase();
   const app = await createApp({
     db,
     uploadDir: join(temporaryDirectory, 'uploads'),
@@ -25,7 +25,7 @@ before(async () => {
 
 after(async () => {
   if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-  db?.close();
+  await db?.close();
   if (temporaryDirectory) {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }

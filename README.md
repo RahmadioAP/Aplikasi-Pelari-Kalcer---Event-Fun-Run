@@ -4,7 +4,18 @@ Aplikasi Flutter untuk menemukan event lari, mendaftar, dan mencari foto berdasa
 
 ## Backend Node.js
 
-Backend REST tersedia di folder `backend/`. Persyaratan: Node.js 22.13 atau lebih baru.
+Backend REST tersedia di folder `backend/`. Persyaratan: Node.js 22.13 atau lebih baru dan MySQL 8+.
+
+Buat database dan pengguna MySQL, misalnya:
+
+```sql
+CREATE DATABASE pelari_kalcer CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'pelari'@'localhost' IDENTIFIED BY 'ganti_dengan_password_kuat';
+GRANT ALL PRIVILEGES ON pelari_kalcer.* TO 'pelari'@'localhost';
+```
+
+Masukkan kredensial itu ke `MYSQL_URL` di `backend/.env`. Jika password berisi
+karakter khusus URL, lakukan percent-encoding.
 
 ```bash
 cd backend
@@ -14,7 +25,12 @@ npm test
 npm run dev
 ```
 
-Server berjalan di `http://localhost:3000`; cek `http://localhost:3000/health`. Database SQLite dan berkas foto dibuat otomatis di `backend/data/` dan `backend/uploads/`.
+Server berjalan di `http://localhost:3000`; cek `http://localhost:3000/health`.
+Tabel MySQL dan dua event demo dibuat otomatis saat pertama kali dijalankan.
+Berkas foto disimpan di `backend/uploads/`. Tes API memakai fixture SQLite sementara
+dan tidak memerlukan server MySQL.
+Data dari file SQLite lama, jika ada, tidak dipindahkan otomatis; file tersebut
+tetap tidak diubah sehingga dapat dicadangkan atau dimigrasikan secara terpisah.
 
 Jalankan Flutter dengan backend:
 

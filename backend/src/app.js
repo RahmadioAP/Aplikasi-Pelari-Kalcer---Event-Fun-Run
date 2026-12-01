@@ -60,16 +60,15 @@ function stringList(value, label, maxItems = 30) {
 }
 
 function parseJsonList(value) {
+  if (Array.isArray(value)) return value;
   return JSON.parse(value || '[]');
 }
 
-function eventJson(db, row) {
-  const categories = db
-    .prepare(`
+async function eventJson(db, row) {
+  const { rows: categories } = await db.query(`
       SELECT id, name, distance_km AS distanceKm, price, quota, registered
       FROM categories WHERE event_id = ? ORDER BY distance_km
-    `)
-    .all(row.id);
+    `, [row.id]);
 
   return {
     id: row.id,
@@ -87,9 +86,9 @@ function eventJson(db, row) {
   };
 }
 
-function findEvent(db, id) {
-  const row = db.prepare('SELECT * FROM events WHERE id = ?').get(id);
-  return row ? eventJson(db, row) : null;
+async function findEvent(db, id) {
+  const { rows } = await db.query('SELECT * FROM events WHERE id = ?', [id]);
+  return rows[0] ? eventJson(db, rows[0]) : null;
 }
 
 function photoJson(row, purchased = false) {
@@ -131,18 +130,6 @@ function registrationJson(row) {
   };
 }
 
-function inTransaction(db, action) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = action();
-    db.exec('COMMIT');
-    return result;
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
-}
-
 function configureCors(app, corsOrigin) {
   app.use((req, res, next) => {
     const origin = req.get('Origin');
@@ -166,7 +153,7 @@ export async function createApp({
   platformFeePercent = 10,
   corsOrigin = '*',
 } = {}) {
-  if (!db) throw new Error('createApp requires an initialized SQLite database.');
+  if (!db) throw new Error('createApp requires an initialized MySQL database.');
   const uploads = resolve(uploadDir);
   await mkdir(uploads, { recursive: true });
 
@@ -199,15 +186,14 @@ export async function createApp({
     },
   });
 
-  app.get('/v1/events', (req, res) => {
+  app.get('/v1/events', async (req, res) => {
     const query = String(req.query.q ?? '').trim().toLowerCase();
     const distance = req.query.distance == null
       ? null
       : nonNegativeNumber(req.query.distance, 'Jarak', { minimum: 1, maximum: 100 });
 
-    const rows = db.prepare('SELECT * FROM events').all();
-    const events = rows
-      .map((row) => eventJson(db, row))
+    const { rows } = await db.query('SELECT * FROM events');
+    const events = (await Promise.all(rows.map((row) => eventJson(db, row))))
       .filter((event) => {
         const matchesQuery =
           !query ||
@@ -231,7 +217,7 @@ export async function createApp({
     res.json({ data: events });
   });
 
-  app.post('/v1/events', (req, res) => {
+  app.post('/v1/events', async (req, res) => {
     const organizerEmail = requiredEmail(req);
     const body = req.body ?? {};
     const name = requiredText(body.name, 'Nama event');
@@ -263,13 +249,13 @@ export async function createApp({
     const photoSpots = stringList(body.photoSpots ?? [], 'Titik foto');
     const id = randomUUID();
 
-    inTransaction(db, () => {
-      db.prepare(`
+    await db.transaction(async (client) => {
+      await client.query(`
         INSERT INTO events (
           id, name, description, image_url, date, city, venue, organizer,
           route_info, facilities, photo_spots, created_by
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
+      `, [
         id,
         name,
         String(body.description ?? ''),
@@ -282,27 +268,26 @@ export async function createApp({
         JSON.stringify(facilities),
         JSON.stringify(photoSpots),
         organizerEmail,
-      );
-      const insertCategory = db.prepare(`
-        INSERT INTO categories (id, event_id, name, distance_km, price, quota)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `);
-      categories.forEach((category) =>
-        insertCategory.run(
+      ]);
+      for (const category of categories) {
+        await client.query(`
+          INSERT INTO categories (id, event_id, name, distance_km, price, quota)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `, [
           randomUUID(),
           id,
           category.name,
           category.distanceKm,
           category.price,
           category.quota,
-        ),
-      );
+        ]);
+      }
     });
 
-    res.status(201).json({ data: findEvent(db, id) });
+    res.status(201).json({ data: await findEvent(db, id) });
   });
 
-  app.post('/v1/registrations', (req, res) => {
+  app.post('/v1/registrations', async (req, res) => {
     const email = requiredEmail(req);
     const body = req.body ?? {};
     const eventId = requiredText(body.eventId, 'Event');
@@ -311,34 +296,42 @@ export async function createApp({
     const jerseySize = requiredText(body.jerseySize, 'Ukuran jersey', 20);
     const paymentMethod = requiredText(body.paymentMethod, 'Metode pembayaran', 50);
 
-    const registration = inTransaction(db, () => {
-      const event = findEvent(db, eventId);
+    const registration = await db.transaction(async (client) => {
+      const event = await findEvent(client, eventId);
       if (!event) fail(404, 'Event tidak ditemukan.');
       if (Date.parse(event.date) <= Date.now()) {
         fail(400, 'Pendaftaran event ini sudah ditutup.');
       }
-      const category = event.categories.find((item) => item.id === categoryId);
+      const { rows: lockedCategories } = await client.query(`
+        SELECT id, event_id, name, distance_km AS distanceKm, price, quota, registered
+        FROM categories WHERE id = ? AND event_id = ? FOR UPDATE
+      `, [categoryId, eventId]);
+      const category = lockedCategories[0];
       if (!category) fail(404, 'Kategori event tidak ditemukan.');
       if (category.registered >= category.quota) {
         fail(409, `Kuota kategori ${category.name} sudah penuh.`);
       }
-      const duplicate = db
-        .prepare('SELECT 1 FROM registrations WHERE event_id = ? AND runner_email = ?')
-        .get(eventId, email);
-      if (duplicate) fail(409, 'Kamu sudah terdaftar di event ini.');
+      const { rows: duplicates } = await client.query(
+        'SELECT 1 FROM registrations WHERE event_id = ? AND runner_email = ?',
+        [eventId, email],
+      );
+      if (duplicates[0]) fail(409, 'Kamu sudah terdaftar di event ini.');
 
       const amount = Math.min(...event.categories.map((item) => item.price));
-      const bib = String(2001 + db.prepare('SELECT COUNT(*) AS count FROM registrations').get().count);
+      const { insertId: bibId } = await client.query(
+        'INSERT INTO bib_numbers (id) VALUES (NULL)',
+      );
+      const bib = String(2000 + Number(bibId));
       const id = randomUUID();
       const createdAt = new Date().toISOString();
       const code = `KALCER|${eventId}|${bib}|${email}`;
-      db.prepare(`
+      await client.query(`
         INSERT INTO registrations (
           id, event_id, category_id, event_name, event_date, venue, city,
           category_name, bib, runner_name, runner_email, jersey_size, amount,
           payment_method, code, created_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
+      `, [
         id,
         eventId,
         categoryId,
@@ -355,9 +348,11 @@ export async function createApp({
         paymentMethod,
         code,
         createdAt,
+      ]);
+      await client.query(
+        'UPDATE categories SET registered = registered + 1 WHERE id = ?',
+        [categoryId],
       );
-      db.prepare('UPDATE categories SET registered = registered + 1 WHERE id = ?')
-        .run(categoryId);
       return {
         id,
         eventId,
@@ -380,41 +375,41 @@ export async function createApp({
     res.status(201).json({ data: registration });
   });
 
-  app.get('/v1/registrations/me', (req, res) => {
+  app.get('/v1/registrations/me', async (req, res) => {
     const email = requiredEmail(req);
-    const rows = db.prepare(`
+    const { rows } = await db.query(`
       SELECT * FROM registrations WHERE runner_email = ? ORDER BY created_at DESC
-    `).all(email);
+    `, [email]);
     res.json({ data: rows.map(registrationJson) });
   });
 
-  app.get('/v1/photos', (req, res) => {
+  app.get('/v1/photos', async (req, res) => {
     const email = requiredEmail(req);
     const eventId = requiredText(String(req.query.eventId ?? ''), 'Event');
     const bib = String(req.query.bib ?? '').trim();
     const spot = String(req.query.spot ?? '').trim();
-    const rows = db.prepare(`
+    const { rows } = await db.query(`
       SELECT * FROM photos
       WHERE event_id = ? AND hidden = 0 AND available = 1
       ORDER BY taken_at
-    `).all(eventId);
-    const results = rows
+    `, [eventId]);
+    const results = await Promise.all(rows
       .filter((row) => {
         const bibs = parseJsonList(row.bibs);
         return (!bib || bibs.includes(bib)) && (!spot || row.spot === spot);
       })
-      .map((row) => {
-        const purchased = db.prepare(`
+      .map(async (row) => {
+        const { rows: purchases } = await db.query(`
           SELECT 1 FROM order_items oi
           JOIN orders o ON o.id = oi.order_id
           WHERE oi.photo_id = ? AND o.user_email = ?
-        `).get(row.id, email);
-        return photoJson(row, Boolean(purchased));
-      });
+        `, [row.id, email]);
+        return photoJson(row, Boolean(purchases[0]));
+      }));
     res.json({ data: results });
   });
 
-  app.post('/v1/orders', (req, res) => {
+  app.post('/v1/orders', async (req, res) => {
     const email = requiredEmail(req);
     const body = req.body ?? {};
     if (
@@ -430,69 +425,82 @@ export async function createApp({
     }
     const paymentMethod = requiredText(body.paymentMethod, 'Metode pembayaran', 50);
 
-    const order = inTransaction(db, () => {
-      const photos = photoIds.map((id) => {
-        const photo = db.prepare('SELECT * FROM photos WHERE id = ?').get(id);
+    const order = await db.transaction(async (client) => {
+      const photos = [];
+      for (const id of [...photoIds].sort()) {
+        const { rows } = await client.query(
+          'SELECT * FROM photos WHERE id = ? FOR UPDATE',
+          [id],
+        );
+        const photo = rows[0];
         if (!photo || photo.hidden || !photo.available) {
           fail(409, 'Salah satu foto sudah tidak tersedia.');
         }
-        const owned = db.prepare(`
+        const { rows: purchases } = await client.query(`
           SELECT 1 FROM order_items oi
           JOIN orders o ON o.id = oi.order_id
           WHERE oi.photo_id = ? AND o.user_email = ?
-        `).get(id, email);
-        if (owned) fail(409, 'Kamu sudah memiliki salah satu foto ini.');
-        return photo;
-      });
+        `, [id, email]);
+        if (purchases[0]) fail(409, 'Kamu sudah memiliki salah satu foto ini.');
+        photos.push(photo);
+      }
       const total = photos.reduce((sum, photo) => sum + photo.price, 0);
       const id = randomUUID();
       const createdAt = new Date().toISOString();
-      db.prepare(`
+      await client.query(`
         INSERT INTO orders (id, user_email, total, photo_count, payment_method, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).run(id, email, total, photos.length, paymentMethod, createdAt);
-      const insertOrderItem = db.prepare(
-        'INSERT INTO order_items (order_id, photo_id) VALUES (?, ?)',
-      );
-      const markPhotoSold = db.prepare(`
-        UPDATE photos SET sold_count = sold_count + 1, available = 0 WHERE id = ?
-      `);
-      photos.forEach((photo) => {
-        insertOrderItem.run(id, photo.id);
-        markPhotoSold.run(photo.id);
-      });
+      `, [id, email, total, photos.length, paymentMethod, createdAt]);
+      for (const photo of photos) {
+        await client.query(
+          'INSERT INTO order_items (order_id, photo_id) VALUES (?, ?)',
+          [id, photo.id],
+        );
+        await client.query(
+          'UPDATE photos SET sold_count = sold_count + 1, available = 0 WHERE id = ?',
+          [photo.id],
+        );
+      }
       return { id, total, photoCount: photos.length, paymentMethod, createdAt };
     });
 
     res.status(201).json({ data: order });
   });
 
-  app.get('/v1/orders/me/photos', (req, res) => {
+  app.get('/v1/orders/me/photos', async (req, res) => {
     const email = requiredEmail(req);
-    const rows = db.prepare(`
+    const { rows } = await db.query(`
       SELECT p.* FROM photos p
       JOIN order_items oi ON oi.photo_id = p.id
       JOIN orders o ON o.id = oi.order_id
       WHERE o.user_email = ?
       ORDER BY o.created_at DESC
-    `).all(email);
+    `, [email]);
     res.json({ data: rows.map((row) => photoJson(row, true)) });
   });
 
-  app.post('/v1/photos/:id/report', (req, res) => {
+  app.post('/v1/photos/:id/report', async (req, res) => {
     const email = requiredEmail(req);
     const photoId = requiredText(req.params.id, 'Foto');
     const reason = requiredText(req.body?.reason, 'Alasan laporan', 160);
     if (!reportReasons.has(reason)) fail(400, 'Alasan laporan tidak dikenal.');
-    const photo = db.prepare('SELECT id FROM photos WHERE id = ?').get(photoId);
-    if (!photo) fail(404, 'Foto tidak ditemukan.');
-    db.prepare(`
-      INSERT INTO photo_reports (id, photo_id, reporter_email, reason, created_at)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(randomUUID(), photoId, email, reason, new Date().toISOString());
-    if (reason === 'Saya ada di foto ini dan ingin foto disembunyikan') {
-      db.prepare('UPDATE photos SET hidden = 1 WHERE id = ?').run(photoId);
-    }
+    await db.transaction(async (client) => {
+      const { rows } = await client.query(
+        'SELECT id FROM photos WHERE id = ? FOR UPDATE',
+        [photoId],
+      );
+      if (!rows[0]) fail(404, 'Foto tidak ditemukan.');
+      await client.query(`
+        INSERT INTO photo_reports (id, photo_id, reporter_email, reason, created_at)
+        VALUES (?, ?, ?, ?, ?)
+      `, [randomUUID(), photoId, email, reason, new Date().toISOString()]);
+      if (reason === 'Saya ada di foto ini dan ingin foto disembunyikan') {
+        await client.query(
+          'UPDATE photos SET hidden = 1 WHERE id = ?',
+          [photoId],
+        );
+      }
+    });
     res.status(201).json({ data: { message: 'Laporan foto berhasil diterima.' } });
   });
 
@@ -527,7 +535,7 @@ export async function createApp({
         if (bibs.length > 50) fail(400, 'Maksimal 50 nomor BIB per foto.');
         if (!req.file) fail(400, 'File foto wajib diunggah.');
 
-        const event = findEvent(db, eventId);
+        const event = await findEvent(db, eventId);
         if (!event) fail(404, 'Event tidak ditemukan.');
         if (event.photoSpots.length && !event.photoSpots.includes(spot)) {
           fail(400, 'Titik foto tidak terdaftar pada event ini.');
@@ -535,12 +543,12 @@ export async function createApp({
         const id = randomUUID();
         const imageUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
         const takenAt = new Date().toISOString();
-        db.prepare(`
+        await db.query(`
           INSERT INTO photos (
             id, event_id, event_name, spot, photographer_email,
             photographer_name, image_url, bibs, price, taken_at
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(
+        `, [
           id,
           eventId,
           event.name,
@@ -551,9 +559,13 @@ export async function createApp({
           JSON.stringify(bibs),
           price,
           takenAt,
+        ]);
+        const { rows } = await db.query(
+          'SELECT * FROM photos WHERE id = ?',
+          [id],
         );
         res.status(201).json({
-          data: photoJson(db.prepare('SELECT * FROM photos WHERE id = ?').get(id)),
+          data: photoJson(rows[0]),
         });
       } catch (error) {
         if (req.file) {
@@ -568,32 +580,33 @@ export async function createApp({
     },
   );
 
-  app.get('/v1/photographers/me/photos', (req, res) => {
+  app.get('/v1/photographers/me/photos', async (req, res) => {
     const email = requiredEmail(req);
-    const rows = db.prepare(`
+    const { rows } = await db.query(`
       SELECT * FROM photos
       WHERE photographer_email = ? AND available = 1
       ORDER BY taken_at DESC
-    `).all(email);
+    `, [email]);
     res.json({ data: rows.map((row) => photoJson(row)) });
   });
 
-  app.get('/v1/photographers/me/stats', (req, res) => {
+  app.get('/v1/photographers/me/stats', async (req, res) => {
     const email = requiredEmail(req);
-    const stats = db.prepare(`
+    const { rows } = await db.query(`
       SELECT
         COUNT(*) AS totalPhotos,
         COALESCE(SUM(sold_count), 0) AS totalSold,
         COALESCE(SUM(sold_count * price), 0) AS grossRevenue
       FROM photos WHERE photographer_email = ?
-    `).get(email);
+    `, [email]);
+    const stats = rows[0];
     res.json({
       data: {
-        totalPhotos: stats.totalPhotos,
-        totalSold: stats.totalSold,
-        grossRevenue: stats.grossRevenue,
+        totalPhotos: Number(stats.totalPhotos),
+        totalSold: Number(stats.totalSold),
+        grossRevenue: Number(stats.grossRevenue),
         netRevenue: Math.floor(
-          (stats.grossRevenue * (100 - platformFeePercent)) / 100,
+          (Number(stats.grossRevenue) * (100 - platformFeePercent)) / 100,
         ),
       },
     });
@@ -615,21 +628,25 @@ export async function createApp({
     const status =
       error instanceof ApiError
         ? error.status
-        : Number.isInteger(error.status) && error.status >= 400 && error.status < 600
-          ? error.status
-          : 500;
+        : error.code === 'ER_DUP_ENTRY'
+          ? 409
+          : Number.isInteger(error.status) && error.status >= 400 && error.status < 600
+            ? error.status
+            : 500;
     if (status >= 500) console.error(error);
     res.status(status).json({
       message:
         error instanceof ApiError
           ? error.message
-          : status === 400
-            ? 'Request tidak valid.'
-            : status === 404
-              ? 'Resource tidak ditemukan.'
-              : status === 413
-                ? 'Ukuran request terlalu besar.'
-                : 'Terjadi kesalahan pada server.',
+          : error.code === 'ER_DUP_ENTRY'
+            ? 'Data yang sama sudah terdaftar.'
+            : status === 400
+              ? 'Request tidak valid.'
+              : status === 404
+                ? 'Resource tidak ditemukan.'
+                : status === 413
+                  ? 'Ukuran request terlalu besar.'
+                  : 'Terjadi kesalahan pada server.',
     });
   });
 
