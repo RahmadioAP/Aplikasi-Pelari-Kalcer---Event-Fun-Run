@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart'
     show
+        BorderRadius,
         Container,
         DropdownButton,
         DropdownMenu,
@@ -11,7 +12,8 @@ import 'package:flutter/material.dart'
         Size,
         SizedBox,
         TextField,
-        Text;
+        Text,
+        ValueKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +27,7 @@ import 'package:pelari_kalcer/features/runner/event_detail_screen.dart';
 import 'package:pelari_kalcer/features/runner/events_tab.dart';
 import 'package:pelari_kalcer/features/runner/photos_tab.dart';
 import 'package:pelari_kalcer/features/runner/runner_cubits.dart';
+import 'package:pelari_kalcer/features/photographer/upload_tab.dart';
 import 'package:pelari_kalcer/data/repo/pelari_kalcer_repository.dart';
 
 void main() {
@@ -122,6 +125,68 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('upload location menu is slightly narrower than its field', (
+    tester,
+  ) async {
+    final events = [
+      _photoEvent(
+        'event-alpha',
+        'Run Alpha',
+        'Start Gate → Central Park → Finish Line.',
+        const [],
+      ),
+    ];
+    final repository = _PhotoSpotsRepository(events);
+
+    await tester.pumpWidget(
+      RepositoryProvider<PelariKalcerRepository>.value(
+        value: repository,
+        child: MaterialApp(
+          home: Scaffold(
+            body: UploadTab(
+              user: const SessionUser(
+                email: 'photographer@example.com',
+                name: 'Photographer',
+                role: 'photographer',
+              ),
+              onUploaded: () {},
+              onCameraFilesConsumed: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownMenu<RunEvent>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Run Alpha'));
+    await tester.pumpAndSettle();
+
+    final locationDropdownFinder = find.byType(DropdownButton<String>);
+    final locationDropdown = tester.widget<DropdownButton<String>>(
+      locationDropdownFinder,
+    );
+    expect(
+      locationDropdown.menuWidth,
+      closeTo(
+        tester
+                .getSize(find.byKey(const ValueKey('upload-location-field')))
+                .width -
+                40,
+        0.1,
+      ),
+    );
+    expect(locationDropdown.borderRadius, BorderRadius.circular(20));
+    expect(locationDropdown.itemHeight, 48);
+
+    await tester.tap(locationDropdownFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('Start Gate'), findsOneWidget);
+    expect(find.text('Central Park'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('bundled event cover assets load through NetImage', (

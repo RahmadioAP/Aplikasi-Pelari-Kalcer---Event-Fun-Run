@@ -313,24 +313,65 @@ class _UploadTabState extends State<UploadTab> {
                 }),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                key: ValueKey(_event?.id),
-                initialValue: _spot,
-                isExpanded: true,
-                decoration: fieldDecoration(
-                  'Titik lokasi foto',
-                  icon: Icons.place_outlined,
-                ),
-                items: [
-                  for (final s in _event?.photoLocations ?? const <String>[])
-                    DropdownMenuItem(
-                      value: s,
-                      child: Text(s, overflow: TextOverflow.ellipsis),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final photoLocations =
+                      _event?.photoLocations ?? const <String>[];
+                  final menuHeightLimit =
+                      (MediaQuery.sizeOf(context).height * .22)
+                          .clamp(120.0, 180.0)
+                          .toDouble();
+                  final menuHeight = (photoLocations.length * 48.0 + 16)
+                      .clamp(64.0, menuHeightLimit)
+                      .toDouble();
+
+                  return SizedBox(
+                    key: const ValueKey('upload-location-field'),
+                    width: constraints.maxWidth,
+                    height: 56,
+                    child: FormField<String>(
+                      key: ValueKey(_event?.id),
+                      initialValue: _spot,
+                      builder: (field) => InputDecorator(
+                        isEmpty: field.value == null,
+                        decoration: fieldDecoration(
+                          'Titik lokasi foto',
+                          icon: Icons.place_outlined,
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: field.value,
+                            isExpanded: true,
+                            isDense: true,
+                            itemHeight: 48,
+                            menuWidth: constraints.maxWidth - 40,
+                            borderRadius: BorderRadius.circular(20),
+                            dropdownColor: AppColors.isDark(context)
+                                ? AppColors.darkSurface
+                                : AppColors.paper,
+                            menuMaxHeight: menuHeight,
+                            items: [
+                              for (final spot in photoLocations)
+                                DropdownMenuItem(
+                                  value: spot,
+                                  child: Text(
+                                    spot,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: _event == null
+                                ? null
+                                : (value) {
+                                    field.didChange(value);
+                                    setState(() => _spot = value);
+                                  },
+                          ),
+                        ),
+                      ),
                     ),
-                ],
-                onChanged: _event == null
-                    ? null
-                    : (v) => setState(() => _spot = v),
+                  );
+                },
               ),
               const SizedBox(height: 12),
               TextField(
