@@ -212,6 +212,65 @@ class _EventsTabState extends State<EventsTab>
                           ),
                         ),
                       ),
+                      Positioned(
+                        top: 84,
+                        right: 16,
+                        child: IgnorePointer(
+                          child: ExcludeSemantics(
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: 1),
+                              duration: const Duration(milliseconds: 850),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, progress, child) {
+                                return Opacity(
+                                  opacity: progress,
+                                  child: Transform.translate(
+                                    offset: Offset(
+                                      (1 - progress) * 24,
+                                      -4 * progress,
+                                    ),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: SizedBox(
+                                width: 76,
+                                height: 62,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Positioned(
+                                      left: 0,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          _RunnerSpeedLine(width: 23),
+                                          SizedBox(height: 5),
+                                          _RunnerSpeedLine(width: 15),
+                                          SizedBox(height: 5),
+                                          _RunnerSpeedLine(width: 19),
+                                        ],
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 0,
+                                      child: Icon(
+                                        Icons.directions_run_rounded,
+                                        size: 54,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.9,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       Padding(
                         padding: EdgeInsets.fromLTRB(
                           16,
@@ -548,12 +607,15 @@ class _EventsTabState extends State<EventsTab>
                                 delegate: SliverChildBuilderDelegate(
                                   (_, i) => Padding(
                                     padding: const EdgeInsets.only(bottom: 14),
-                                    child: _EventCard(
-                                      event: upcoming[i],
-                                      onTap: () => _openDetail(
-                                        context,
-                                        upcoming[i],
-                                        cubit,
+                                    child: _EventEntrance(
+                                      key: ValueKey(upcoming[i].id),
+                                      child: _EventCard(
+                                        event: upcoming[i],
+                                        onTap: () => _openDetail(
+                                          context,
+                                          upcoming[i],
+                                          cubit,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -574,11 +636,17 @@ class _EventsTabState extends State<EventsTab>
                                 delegate: SliverChildBuilderDelegate(
                                   (_, i) => Padding(
                                     padding: const EdgeInsets.only(bottom: 14),
-                                    child: _EventCard(
-                                      event: past[i],
-                                      onTap: () =>
-                                          _openDetail(context, past[i], cubit),
-                                      dim: true,
+                                    child: _EventEntrance(
+                                      key: ValueKey(past[i].id),
+                                      child: _EventCard(
+                                        event: past[i],
+                                        onTap: () => _openDetail(
+                                          context,
+                                          past[i],
+                                          cubit,
+                                        ),
+                                        dim: true,
+                                      ),
                                     ),
                                   ),
                                   childCount: past.length,
@@ -612,6 +680,47 @@ class _EventsTabState extends State<EventsTab>
           },
         ),
       ),
+    );
+  }
+}
+
+class _RunnerSpeedLine extends StatelessWidget {
+  final double width;
+
+  const _RunnerSpeedLine({required this.width});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: 2,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
+  }
+}
+
+class _EventEntrance extends StatelessWidget {
+  final Widget child;
+
+  const _EventEntrance({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+      builder: (context, progress, child) => Opacity(
+        opacity: progress,
+        child: Transform.translate(
+          offset: Offset(0, 16 * (1 - progress)),
+          child: child,
+        ),
+      ),
+      child: child,
     );
   }
 }
