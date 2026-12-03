@@ -203,7 +203,7 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
         _elapsed = Duration.zero;
         _status = _RunStatus.running;
       });
-      _mapController.move(startPoint, 16);
+      _mapController.move(startPoint, 17);
       _startElapsedTicker();
       _listenForPositions();
     } on MissingPluginException {
@@ -277,7 +277,7 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
       }
       _currentLocation = point;
     });
-    _mapController.move(point, 16);
+    _mapController.move(point, 17);
   }
 
   double _bearingBetween(LatLng first, LatLng second) {
@@ -792,74 +792,91 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
             const SizedBox(height: 18),
             ClipRRect(
               borderRadius: BorderRadius.circular(24),
-              child: SizedBox(
-                height: 330,
-                child: FlutterMap(
-                  mapController: _mapController,
-                  options: const MapOptions(
-                    initialCenter: _fallbackCenter,
-                    initialZoom: 13,
-                    interactionOptions: InteractionOptions(
-                      flags: InteractiveFlag.all,
-                    ),
-                  ),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeInOutCubic,
+                height: _isTracking ? 420 : 330,
+                child: Stack(
                   children: [
-                    TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.pelariKalcer.app',
-                    ),
-                    if (_route.length > 1)
-                      PolylineLayer(
-                        polylines: [
-                          Polyline(
-                            points: _route,
-                            color: AppColors.primary,
-                            strokeWidth: 5,
-                            borderColor: Colors.white,
-                            borderStrokeWidth: 2,
+                    Positioned.fill(
+                      child: FlutterMap(
+                        mapController: _mapController,
+                        options: const MapOptions(
+                          initialCenter: _fallbackCenter,
+                          initialZoom: 13,
+                          interactionOptions: InteractionOptions(
+                            flags: InteractiveFlag.all,
                           ),
-                        ],
-                      ),
-                    if (currentPoint != null)
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: currentPoint,
-                            width: 36,
-                            height: 36,
-                            child: Transform.rotate(
-                              angle: _degreesToRadians(_currentHeadingDegrees),
-                              child: Container(
-                                decoration: BoxDecoration(
+                        ),
+                        children: [
+                          TileLayer(
+                            urlTemplate:
+                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            userAgentPackageName: 'com.pelariKalcer.app',
+                          ),
+                          if (_route.length > 1)
+                            PolylineLayer(
+                              polylines: [
+                                Polyline(
+                                  points: _route,
                                   color: AppColors.primary,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 3,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x33000000),
-                                      blurRadius: 8,
-                                    ),
-                                  ],
+                                  strokeWidth: 5,
+                                  borderColor: Colors.white,
+                                  borderStrokeWidth: 2,
                                 ),
-                                child: const Icon(
-                                  Icons.navigation_rounded,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
-                              ),
+                              ],
                             ),
+                          if (currentPoint != null)
+                            MarkerLayer(
+                              markers: [
+                                Marker(
+                                  point: currentPoint,
+                                  width: 36,
+                                  height: 36,
+                                  child: Transform.rotate(
+                                    angle: _degreesToRadians(
+                                      _currentHeadingDegrees,
+                                    ),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 3,
+                                        ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x33000000),
+                                            blurRadius: 8,
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Icon(
+                                        Icons.navigation_rounded,
+                                        color: Colors.white,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          RichAttributionWidget(
+                            attributions: const [
+                              TextSourceAttribution(_mapAttribution),
+                            ],
                           ),
                         ],
                       ),
-                    RichAttributionWidget(
-                      attributions: const [
-                        TextSourceAttribution(_mapAttribution),
-                      ],
                     ),
+                    if (_isTracking)
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: 12,
+                        child: _buildRunMetrics(context, floating: true),
+                      ),
                   ],
                 ),
               ),
@@ -913,41 +930,7 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
               ),
             ),
             const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceOf(context),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: AppColors.lineOf(context)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _RunMetric(
-                      title: context.tr('WAKTU'),
-                      value: _durationText(_elapsed),
-                      unit: '',
-                    ),
-                  ),
-                  _MetricDivider(),
-                  Expanded(
-                    child: _RunMetric(
-                      title: context.tr('JARAK'),
-                      value: _distanceText(),
-                      unit: 'km',
-                    ),
-                  ),
-                  _MetricDivider(),
-                  Expanded(
-                    child: _RunMetric(
-                      title: context.tr('PACE'),
-                      value: _paceText(),
-                      unit: '/km',
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            if (!_isTracking) _buildRunMetrics(context),
             const SizedBox(height: 18),
             _buildControls(context),
             if (!_isTracking) ...[
@@ -965,6 +948,53 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildRunMetrics(BuildContext context, {bool floating = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceOf(context),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.lineOf(context)),
+        boxShadow: floating
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _RunMetric(
+              title: context.tr('WAKTU'),
+              value: _durationText(_elapsed),
+              unit: '',
+            ),
+          ),
+          _MetricDivider(),
+          Expanded(
+            child: _RunMetric(
+              title: context.tr('JARAK'),
+              value: _distanceText(),
+              unit: 'km',
+            ),
+          ),
+          _MetricDivider(),
+          Expanded(
+            child: _RunMetric(
+              title: context.tr('PACE'),
+              value: _paceText(),
+              unit: '/km',
+            ),
+          ),
+        ],
       ),
     );
   }
