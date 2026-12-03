@@ -291,7 +291,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Test Run'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
@@ -353,7 +353,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('Sold Out Run'), findsOneWidget);
     expect(
@@ -414,7 +414,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     final closedLabel = find.byWidgetPredicate(
       (widget) =>

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -57,9 +58,12 @@ class EventsTab extends StatefulWidget {
 }
 
 class _EventsTabState extends State<EventsTab>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   Timer? _debounce;
   late final AnimationController _headerAnim;
+  late final AnimationController _ambientCtrl;
+  late final AnimationController _pulseCtrl;
+  bool _animationsDisabled = false;
   final TextEditingController _searchCtrl = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
   bool _searchFocused = false;
@@ -72,17 +76,49 @@ class _EventsTabState extends State<EventsTab>
       vsync: this,
       duration: const Duration(milliseconds: 480),
     )..forward();
+    _ambientCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 4200),
+    );
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    );
     _searchFocus.addListener(() {
       if (mounted) {
-        setState(() => _searchFocused = _searchFocus.hasFocus);
+        final focused = _searchFocus.hasFocus;
+        setState(() => _searchFocused = focused);
+        if (focused) _triggerHeaderPulse();
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disabled != _animationsDisabled ||
+        (!_ambientCtrl.isAnimating && !disabled)) {
+      _animationsDisabled = disabled;
+      if (disabled) {
+        _ambientCtrl.stop();
+      } else if (!_ambientCtrl.isAnimating) {
+        _ambientCtrl.repeat();
+      }
+    }
+  }
+
+  void _triggerHeaderPulse() {
+    if (_animationsDisabled) return;
+    _pulseCtrl.forward(from: 0);
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _headerAnim.dispose();
+    _ambientCtrl.dispose();
+    _pulseCtrl.dispose();
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -100,6 +136,7 @@ class _EventsTabState extends State<EventsTab>
 
   void _selectCity(String city) {
     HapticFeedback.selectionClick();
+    _triggerHeaderPulse();
     _debounce?.cancel();
     final next = _selectedCity == city ? null : city;
     setState(() {
@@ -130,17 +167,7 @@ class _EventsTabState extends State<EventsTab>
     final ink = AppColors.inkOf(context);
     final muted = AppColors.mutedOf(context);
     final dark = AppColors.isDark(context);
-    final headerColors = dark
-        ? (_searchFocused
-              ? const [Color(0xFFBF6C26), Color(0xFF944E17)]
-              : const [Color(0xFFAB5B18), Color(0xFF743C10)])
-        : (_searchFocused || _selectedCity != null
-              ? const [Color(0xFFFF9A2E), Color(0xFFF97316), AppColors.primary]
-              : const [
-                  Color(0xFFFF8A00),
-                  Color(0xFFF97316),
-                  AppColors.primary,
-                ]);
+    final activeLift = (_searchFocused || _selectedCity != null) ? 0.14 : 0.0;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -174,104 +201,133 @@ class _EventsTabState extends State<EventsTab>
                         ),
                       ),
                     ),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
-                  margin: EdgeInsets.zero,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: headerColors,
-                    ),
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(28),
-                    ),
-                    border: Border.all(
-                      color: Colors.white.withValues(
-                        alpha: _searchFocused ? 0.3 : 0.16,
-                      ),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(
-                          alpha: dark ? 0.26 : 0.22,
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_ambientCtrl, _pulseCtrl]),
+                  builder: (context, headerBody) {
+                    final t = _ambientCtrl.value;
+                    final wave = 0.5 + 0.5 * math.sin(t * 2 * math.pi);
+                    final pulse = math
+                        .sin(
+                          Curves.easeOutCubic.transform(_pulseCtrl.value) *
+                              math.pi,
+                        )
+                        .clamp(0.0, 1.0);
+
+                    final animatedColors = dark
+                        ? [
+                            Color.lerp(
+                              const Color(0xFF8C3B0C),
+                              const Color(0xFFE08832),
+                              (wave * 0.72 + pulse * 0.28 + activeLift).clamp(
+                                0.0,
+                                1.0,
+                              ),
+                            )!,
+                            Color.lerp(
+                              const Color(0xFFBD641D),
+                              const Color(0xFF6B2D08),
+                              wave * 0.72,
+                            )!,
+                          ]
+                        : [
+                            Color.lerp(
+                              const Color(0xFFFF3D0A),
+                              const Color(0xFFFFB224),
+                              (wave * 0.78 + pulse * 0.22 + activeLift).clamp(
+                                0.0,
+                                1.0,
+                              ),
+                            )!,
+                            Color.lerp(
+                              const Color(0xFFFF6E1A),
+                              const Color(0xFFFF4B12),
+                              (1 - wave) * 0.75 + pulse * 0.25,
+                            )!,
+                            Color.lerp(
+                              AppColors.primary,
+                              const Color(0xFFFF981A),
+                              (wave * 0.78 + pulse * 0.22 + activeLift).clamp(
+                                0.0,
+                                1.0,
+                              ),
+                            )!,
+                          ];
+
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 320),
+                      curve: Curves.easeOutCubic,
+                      margin: EdgeInsets.zero,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment(-1.2 + wave * 1.4, -1.0),
+                          end: Alignment(1.2 - wave * 0.9, 1.0),
+                          colors: animatedColors,
                         ),
-                        blurRadius: _searchFocused ? 26 : 18,
-                        offset: const Offset(0, 7),
-                      ),
-                    ],
-                  ),
-                  child: Stack(
-                    children: [
-                      const Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: _EventsHeaderTrackPatternPainter(),
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(28),
+                        ),
+                        border: Border.all(
+                          color: Colors.white.withValues(
+                            alpha: (_searchFocused ? 0.3 : 0.16) + pulse * 0.16,
                           ),
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(
+                              alpha: (dark ? 0.26 : 0.22) + pulse * 0.10,
+                            ),
+                            blurRadius: (_searchFocused ? 26 : 18) + pulse * 6,
+                            offset: const Offset(0, 7),
+                          ),
+                        ],
                       ),
-                      Positioned(
-                        top: 84,
-                        right: 16,
-                        child: IgnorePointer(
-                          child: ExcludeSemantics(
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: 1),
-                              duration: const Duration(milliseconds: 850),
-                              curve: Curves.easeOutCubic,
-                              builder: (context, progress, child) {
-                                return Opacity(
-                                  opacity: progress,
-                                  child: Transform.translate(
-                                    offset: Offset(
-                                      (1 - progress) * 24,
-                                      -4 * progress,
-                                    ),
-                                    child: child,
-                                  ),
-                                );
-                              },
-                              child: SizedBox(
-                                width: 76,
-                                height: 62,
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    Positioned(
-                                      left: 0,
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.end,
-                                        children: [
-                                          _RunnerSpeedLine(width: 23),
-                                          SizedBox(height: 5),
-                                          _RunnerSpeedLine(width: 15),
-                                          SizedBox(height: 5),
-                                          _RunnerSpeedLine(width: 19),
-                                        ],
-                                      ),
-                                    ),
-                                    Positioned(
-                                      right: 0,
-                                      child: Icon(
-                                        Icons.directions_run_rounded,
-                                        size: 54,
-                                        color: Colors.white.withValues(
-                                          alpha: 0.9,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: _EventsHeaderShimmerPainter(
+                                  phase: t,
+                                  pulse: pulse,
                                 ),
                               ),
                             ),
                           ),
-                        ),
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: _EventsHeaderTrackPatternPainter(
+                                  phase: t,
+                                  pulse: pulse,
+                                ),
+                              ),
+                            ),
+                          ),
+                          headerBody!,
+                          Positioned(
+                            top: MediaQuery.paddingOf(context).top + 24,
+                            right: 16,
+                            child: GestureDetector(
+                              key: const ValueKey('events-header-runner'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                _triggerHeaderPulse();
+                              },
+                              child: ExcludeSemantics(
+                                child: _AnimatedHeaderRunnerIcon(
+                                  phase: t,
+                                  pulse: pulse,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Padding(
+                    );
+                  },
+                  child: Padding(
                         padding: EdgeInsets.fromLTRB(
                           16,
                           MediaQuery.paddingOf(context).top + 16,
@@ -506,8 +562,6 @@ class _EventsTabState extends State<EventsTab>
                           ],
                         ),
                       ),
-                    ],
-                  ),
                 ),
               ),
             ),
@@ -555,6 +609,7 @@ class _EventsTabState extends State<EventsTab>
                                     selected: cubit.distance == o.$2,
                                     onTap: () {
                                       HapticFeedback.selectionClick();
+                                      _triggerHeaderPulse();
                                       cubit.setDistance(o.$2);
                                     },
                                   ),
@@ -684,22 +739,217 @@ class _EventsTabState extends State<EventsTab>
   }
 }
 
+class _AnimatedHeaderRunnerIcon extends StatelessWidget {
+  final double phase;
+  final double pulse;
+
+  const _AnimatedHeaderRunnerIcon({required this.phase, required this.pulse});
+
+  @override
+  Widget build(BuildContext context) {
+    final stride = phase * 2 * math.pi;
+    final bobY = -math.sin(stride * 3).abs() * 5.2 - pulse * 10.0;
+    final surgeX = math.sin(stride * 3) * 4.2 + pulse * 8.0;
+    final tilt = -0.07 + math.sin(stride * 3) * 0.06 - pulse * 0.11;
+    final glowScale =
+        0.88 + 0.22 * (0.5 + 0.5 * math.sin(stride * 2)) + pulse * 0.35;
+    final ripplePhase = (phase * 2) % 1.0;
+
+    return SizedBox(
+      width: 94,
+      height: 70,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            right: 2,
+            child: Transform.scale(
+              scale: 0.7 + ripplePhase * 0.8 + pulse * 0.35,
+              child: Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(
+                      alpha: (1 - ripplePhase) * (0.34 + pulse * 0.35),
+                    ),
+                    width: 1.8,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 6,
+            child: Transform.scale(
+              scale: glowScale,
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.14 + pulse * 0.22),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            child: Transform.translate(
+              offset: Offset(-pulse * 6, bobY * 0.45),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _RunnerSpeedLine(
+                    width: 24 + math.sin(stride * 6) * 7 + pulse * 10,
+                    alpha:
+                        0.65 +
+                        0.32 * (0.5 + 0.5 * math.sin(stride * 6)) +
+                        pulse * 0.2,
+                  ),
+                  const SizedBox(height: 5),
+                  _RunnerSpeedLine(
+                    width: 17 + math.sin(stride * 6 + 1.3) * 6 + pulse * 12,
+                    alpha:
+                        0.62 +
+                        0.35 * (0.5 + 0.5 * math.sin(stride * 6 + 1.3)) +
+                        pulse * 0.25,
+                    highlighted:
+                        pulse > 0.20 || math.sin(stride * 6 + 1.3) > 0.35,
+                  ),
+                  const SizedBox(height: 5),
+                  _RunnerSpeedLine(
+                    width: 21 + math.sin(stride * 6 + 2.6) * 6 + pulse * 9,
+                    alpha:
+                        0.65 +
+                        0.32 * (0.5 + 0.5 * math.sin(stride * 6 + 2.6)) +
+                        pulse * 0.2,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            right: 4,
+            child: Transform.translate(
+              offset: Offset(surgeX, bobY),
+              child: Transform.rotate(
+                angle: tilt,
+                child: Icon(
+                  Icons.directions_run_rounded,
+                  size: 56,
+                  color: Colors.white.withValues(alpha: 0.96),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _RunnerSpeedLine extends StatelessWidget {
   final double width;
+  final double alpha;
+  final bool highlighted;
 
-  const _RunnerSpeedLine({required this.width});
+  const _RunnerSpeedLine({
+    required this.width,
+    this.alpha = 0.65,
+    this.highlighted = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: width,
-      height: 2,
+      width: width.clamp(10.0, 40.0),
+      height: 2.6,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.65),
+        color: (highlighted ? const Color(0xFFFFF0A6) : Colors.white)
+            .withValues(alpha: alpha.clamp(0.20, 1.0)),
         borderRadius: BorderRadius.circular(2),
       ),
     );
   }
+}
+
+class _EventsHeaderShimmerPainter extends CustomPainter {
+  final double phase;
+  final double pulse;
+
+  const _EventsHeaderShimmerPainter({
+    required this.phase,
+    required this.pulse,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+
+    final wave = 0.5 + 0.5 * math.sin(phase * 2 * math.pi);
+    final wave2 = 0.5 + 0.5 * math.cos(phase * 2 * math.pi);
+
+    // 1. Bola cahaya hangat bergerak melintasi header
+    final orb1Center = Offset(
+      size.width * (0.20 + wave * 0.65),
+      size.height * (0.22 + wave2 * 0.22),
+    );
+    final orb1Rect = Rect.fromCircle(center: orb1Center, radius: 115 + pulse * 30);
+    canvas.drawCircle(
+      orb1Center,
+      115 + pulse * 30,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFFEA8A).withValues(alpha: 0.26 + pulse * 0.18),
+            const Color(0xFFFFEA8A).withValues(alpha: 0.0),
+          ],
+        ).createShader(orb1Rect),
+    );
+
+    final orb2Center = Offset(
+      size.width * (0.85 - wave * 0.65),
+      size.height * (0.82 - wave2 * 0.28),
+    );
+    final orb2Rect = Rect.fromCircle(center: orb2Center, radius: 95 + pulse * 24);
+    canvas.drawCircle(
+      orb2Center,
+      95 + pulse * 24,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.18 + pulse * 0.14),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(orb2Rect),
+    );
+
+    // 2. Berkas cahaya diagonal menyapu header
+    final sweepX = -size.width * 0.45 + phase * size.width * 1.9;
+    final rect = Offset.zero & size;
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: 0.0),
+          Colors.white.withValues(alpha: 0.22 + pulse * 0.18),
+          const Color(0xFFFFF5B8).withValues(alpha: 0.26 + pulse * 0.20),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.42, 0.55, 1.0],
+      ).createShader(
+        Rect.fromLTWH(sweepX, -40, size.width * 0.48, size.height + 80),
+      );
+    canvas.drawRect(rect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _EventsHeaderShimmerPainter oldDelegate) =>
+      oldDelegate.phase != phase || oldDelegate.pulse != pulse;
 }
 
 class _EventEntrance extends StatelessWidget {
@@ -726,28 +976,46 @@ class _EventEntrance extends StatelessWidget {
 }
 
 class _EventsHeaderTrackPatternPainter extends CustomPainter {
-  const _EventsHeaderTrackPatternPainter();
+  final double phase;
+  final double pulse;
+
+  const _EventsHeaderTrackPatternPainter({
+    required this.phase,
+    required this.pulse,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
 
+    final glow = 0.5 + 0.5 * math.sin(phase * 2 * math.pi);
+    final bandShift = (phase * 1.0) % 1.0;
+
     final paint = Paint()
       ..shader = LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
+        begin: Alignment(-0.8, -1.2 + bandShift * 2.4),
+        end: Alignment(1.0, -0.2 + bandShift * 2.4),
         colors: [
-          Colors.white.withValues(alpha: 0.02),
-          Colors.white.withValues(alpha: 0.18),
-          Colors.white.withValues(alpha: 0.52),
+          Colors.white.withValues(alpha: 0.03),
+          Colors.white.withValues(alpha: 0.22 + pulse * 0.14),
+          Colors.white.withValues(alpha: 0.54 + glow * 0.10 + pulse * 0.20),
+          Colors.white.withValues(alpha: 0.18 + pulse * 0.10),
         ],
-        stops: const [0, 0.38, 1],
+        stops: const [0.0, 0.35, 0.68, 1.0],
       ).createShader(Offset.zero & size)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.3
       ..strokeCap = StrokeCap.round;
 
     final radius = size.height * 0.16;
+    final cometPaint = Paint()
+      ..color = const Color(0xFFFFF2B2).withValues(alpha: 0.78 + pulse * 0.22)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0 + pulse * 1.0
+      ..strokeCap = StrokeCap.round;
+    final dotPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.90 + pulse * 0.10);
+
     for (var lane = 0; lane < 7; lane++) {
       var x = -radius * 2 + lane * 7.0 + size.width * 0.18;
       var turnsDown = true;
@@ -776,12 +1044,36 @@ class _EventsHeaderTrackPatternPainter extends CustomPainter {
         turnsDown = !turnsDown;
       }
       canvas.drawPath(path, paint);
+
+      // Komet cahaya berlari mengikuti lekukan lintasan
+      if (lane == 1 || lane == 3 || lane == 5) {
+        for (final metric in path.computeMetrics()) {
+          final total = metric.length;
+          if (total <= 0) continue;
+          const segLen = 54.0;
+          final head = ((phase * 1.0 + lane * 0.19) % 1.0) * total;
+          final start = head - segLen;
+          if (start < 0) {
+            canvas.drawPath(metric.extractPath(0, head), cometPaint);
+            canvas.drawPath(
+              metric.extractPath(total + start, total),
+              cometPaint,
+            );
+          } else {
+            canvas.drawPath(metric.extractPath(start, head), cometPaint);
+          }
+          final tangent = metric.getTangentForOffset(head);
+          if (tangent != null) {
+            canvas.drawCircle(tangent.position, 2.8 + pulse * 1.4, dotPaint);
+          }
+        }
+      }
     }
   }
 
   @override
   bool shouldRepaint(covariant _EventsHeaderTrackPatternPainter oldDelegate) =>
-      false;
+      oldDelegate.phase != phase || oldDelegate.pulse != pulse;
 }
 
 // ─── Section Header ───────────────────────────────────────────────────────────
