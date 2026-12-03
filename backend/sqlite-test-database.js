@@ -40,7 +40,8 @@ const schema = `
     photo_count INTEGER NOT NULL, payment_method TEXT NOT NULL, created_at TEXT NOT NULL
   );
   CREATE TABLE order_items (
-    order_id TEXT NOT NULL REFERENCES orders(id), photo_id TEXT NOT NULL REFERENCES photos(id),
+    order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    photo_id TEXT NOT NULL REFERENCES photos(id),
     PRIMARY KEY(order_id, photo_id)
   );
   CREATE TABLE photo_reports (
@@ -52,8 +53,8 @@ const schema = `
 
 const events = [
   {
-    id: 'event-surabaya-sunrise',
-    name: 'Surabaya Sunrise Fun Run',
+    id: 'event-surabaya-test',
+    name: 'Surabaya Test Run',
     city: 'Surabaya',
     venue: 'Taman Bungkul',
     routeInfo: 'Start Taman Bungkul → Jl. Raya Darmo → Finish Taman Bungkul.',

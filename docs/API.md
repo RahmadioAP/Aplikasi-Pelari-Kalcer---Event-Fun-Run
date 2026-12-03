@@ -43,13 +43,13 @@ body `{ "message": "teks untuk pengguna" }`.
 **Event**
 ```json
 {
-  "id": "e1", "name": "Surabaya Sunrise Fun Run", "description": "...",
+  "id": "e2", "name": "Jogja Heritage Run", "description": "...",
   "imageUrl": "https://...", "date": "2026-12-20T05:00:00+07:00",
-  "city": "Surabaya", "venue": "Taman Bungkul", "organizer": "...",
+  "city": "Yogyakarta", "venue": "Kawasan Malioboro", "organizer": "...",
   "routeInfo": "...", "facilities": ["Jersey", "Medali"],
   "photoSpots": ["Start", "KM 1", "Finish Line"],
   "categories": [
-    { "id": "e1-5k", "name": "5K Fun Run", "distanceKm": 5, "price": 125000, "quota": 800, "registered": 530 }
+    { "id": "e2-5k", "name": "5K Fun Run", "distanceKm": 5, "price": 135000, "quota": 700, "registered": 150 }
   ]
 }
 ```

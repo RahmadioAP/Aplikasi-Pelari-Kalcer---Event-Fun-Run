@@ -309,6 +309,14 @@ void main() {
     await cubit.close();
   });
 
+  test('Surabaya Sunrise Fun Run is removed from mock event data', () async {
+    final events = await MockPelariKalcerRepository().getEvents();
+    expect(
+      events.any((event) => event.name == 'Surabaya Sunrise Fun Run'),
+      isFalse,
+    );
+  });
+
   testWidgets('sold-out upcoming events are not counted as open', (
     tester,
   ) async {
@@ -575,9 +583,9 @@ void main() {
         .where((event) => event.imageUrl.startsWith('assets/images/fun_run/'))
         .toList();
 
-    expect(events, hasLength(25));
+    expect(events, hasLength(24));
     expect(imageUrls, hasLength(events.length));
-    expect(localAssets, hasLength(17));
+    expect(localAssets, hasLength(16));
   });
 
   test('mock: pendaftaran memberi BIB dan mencegah duplikat', () async {

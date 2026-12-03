@@ -118,25 +118,6 @@ const schema = [
 
 const legacySeedEvents = [
   {
-    id: 'event-surabaya-sunrise',
-    name: 'Surabaya Sunrise Fun Run',
-    description: 'Lari santai menyambut matahari terbit di Kota Pahlawan.',
-    imageUrl:
-      'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=900&h=600&fit=crop',
-    daysFromNow: 14,
-    city: 'Surabaya',
-    venue: 'Taman Bungkul',
-    organizer: 'Pelari Kalcer Run Community',
-    routeInfo: 'Start Taman Bungkul - Jalan Raya Darmo - Finish Taman Bungkul',
-    facilities: ['Jersey', 'Medali finisher', 'Water station', 'Nomor BIB'],
-    photoSpots: ['Start', 'KM 1', 'Finish Line'],
-    categories: [
-      { name: '3K Fun Run', distanceKm: 3, price: 95000, quota: 500 },
-      { name: '5K Fun Run', distanceKm: 5, price: 125000, quota: 800 },
-      { name: '10K Race', distanceKm: 10, price: 175000, quota: 400 },
-    ],
-  },
-  {
     id: 'event-jakarta-night',
     name: 'Jakarta Night Run',
     description: 'Nikmati suasana malam Jakarta sambil berlari bersama.',
@@ -271,5 +252,73 @@ async function seedDatabase(db) {
         ]);
       }
     }
+    await cleanupRemovedSeedEvents(client);
   });
+}
+
+export async function cleanupRemovedSeedEvents(client) {
+  const eventIds = ['event-surabaya-sunrise', 'e1'];
+  const { rows: affectedOrders } = await client.query(`
+    SELECT DISTINCT oi.order_id AS id
+    FROM order_items oi
+    JOIN photos p ON p.id = oi.photo_id
+    JOIN events e ON e.id = p.event_id
+    WHERE e.id IN (?, ?)
+      AND e.created_by IN ('seed', 'seed:mock')
+  `, eventIds);
+
+  for (const { id } of affectedOrders) {
+    const { rows: [remainingItems] } = await client.query(`
+      SELECT COALESCE(SUM(p.price), 0) AS total, COUNT(*) AS photo_count
+      FROM order_items oi
+      JOIN photos p ON p.id = oi.photo_id
+      WHERE oi.order_id = ? AND p.event_id NOT IN (?, ?)
+    `, [id, ...eventIds]);
+    if (Number(remainingItems.photo_count) === 0) {
+      await client.query('DELETE FROM orders WHERE id = ?', [id]);
+    } else {
+      await client.query(`
+        UPDATE orders SET total = ?, photo_count = ? WHERE id = ?
+      `, [Number(remainingItems.total), Number(remainingItems.photo_count), id]);
+    }
+  }
+
+  await client.query(`
+    DELETE FROM order_items
+    WHERE photo_id IN (
+      SELECT p.id
+      FROM photos p
+      JOIN events e ON e.id = p.event_id
+      WHERE e.id IN (?, ?)
+        AND e.created_by IN ('seed', 'seed:mock')
+    )
+  `, eventIds);
+  await client.query(`
+    DELETE FROM photo_reports
+    WHERE photo_id IN (
+      SELECT p.id
+      FROM photos p
+      JOIN events e ON e.id = p.event_id
+      WHERE e.id IN (?, ?)
+        AND e.created_by IN ('seed', 'seed:mock')
+    )
+  `, eventIds);
+  await client.query(`
+    DELETE FROM registrations
+    WHERE event_id IN (
+      SELECT id FROM events
+      WHERE id IN (?, ?) AND created_by IN ('seed', 'seed:mock')
+    )
+  `, eventIds);
+  await client.query(`
+    DELETE FROM photos
+    WHERE event_id IN (
+      SELECT id FROM events
+      WHERE id IN (?, ?) AND created_by IN ('seed', 'seed:mock')
+    )
+  `, eventIds);
+  await client.query(`
+    DELETE FROM events
+    WHERE id IN (?, ?) AND created_by IN ('seed', 'seed:mock')
+  `, eventIds);
 }

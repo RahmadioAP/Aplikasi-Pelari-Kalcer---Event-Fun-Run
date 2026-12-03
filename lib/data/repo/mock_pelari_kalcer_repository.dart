@@ -392,7 +392,6 @@ class MockPelariKalcerRepository implements PelariKalcerRepository {
 
 // Sampul event: aset lokal unik diikuti foto lari unik dari Unsplash.
 const _eventImages = <String, String>{
-  'e1': 'assets/images/fun_run/fun_run_01.jpg',
   'e2': 'assets/images/fun_run/fun_run_02.jpg',
   'e3': 'assets/images/fun_run/fun_run_03.jpg',
   'e4': 'assets/images/fun_run/fun_run_04.jpg',
@@ -505,24 +504,6 @@ RaceCategory _cat(
 );
 
 List<RunEvent> _seedEvents() => [
-  _event(
-    id: 'e1',
-    name: 'Surabaya Sunrise Fun Run',
-    daysFromNow: 31,
-    hour: 5,
-    city: 'Surabaya',
-    venue: 'Taman Bungkul',
-    desc:
-        'Lari santai menyambut matahari terbit di jantung Kota Pahlawan. Cocok untuk pemula, keluarga, dan komunitas.',
-    route:
-        'Start Taman Bungkul → Jl. Raya Darmo → Jl. Diponegoro → kembali ke Taman Bungkul.',
-    spots: ['Start - Gerbang Taman', 'KM 1 - Jl. Raya Darmo', 'Finish Line'],
-    cats: [
-      _cat('e1-3k', '3K Fun Run', 3, 95000, 500, 212),
-      _cat('e1-5k', '5K Fun Run', 5, 125000, 800, 530),
-      _cat('e1-10k', '10K Race', 10, 175000, 400, 399),
-    ],
-  ),
   _event(
     id: 'e2',
     name: 'Jogja Heritage Run',

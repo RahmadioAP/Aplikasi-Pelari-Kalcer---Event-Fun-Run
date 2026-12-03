@@ -120,21 +120,6 @@ INSERT INTO events (
   route_info, facilities, photo_spots, created_by
 ) VALUES
   (
-    'event-surabaya-sunrise',
-    'Surabaya Sunrise Fun Run',
-    'Lari santai menyambut matahari terbit di Kota Pahlawan.',
-    'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=900&h=600&fit=crop',
-    TO_CHAR((CURRENT_TIMESTAMP AT TIME ZONE 'UTC') + INTERVAL '14 days',
-      'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-    'Surabaya',
-    'Taman Bungkul',
-    'Pelari Kalcer Run Community',
-    'Start Taman Bungkul - Jalan Raya Darmo - Finish Taman Bungkul',
-    '["Jersey", "Medali finisher", "Water station", "Nomor BIB"]'::jsonb,
-    '["Start", "KM 1", "Finish Line"]'::jsonb,
-    'seed'
-  ),
-  (
     'event-jakarta-night',
     'Jakarta Night Run',
     'Nikmati suasana malam Jakarta sambil berlari bersama.',
@@ -158,9 +143,6 @@ WHERE id = 'event-jakarta-night' AND created_by = 'seed';
 INSERT INTO categories (
   id, event_id, name, distance_km, price, quota
 ) VALUES
-  ('event-surabaya-sunrise-category-1', 'event-surabaya-sunrise', '3K Fun Run', 3, 95000, 500),
-  ('event-surabaya-sunrise-category-2', 'event-surabaya-sunrise', '5K Fun Run', 5, 125000, 800),
-  ('event-surabaya-sunrise-category-3', 'event-surabaya-sunrise', '10K Race', 10, 175000, 400),
   ('event-jakarta-night-category-1', 'event-jakarta-night', '5K Fun Run', 5, 110000, 1000),
   ('event-jakarta-night-category-2', 'event-jakarta-night', '10K Race', 10, 160000, 600)
 ON CONFLICT (id) DO NOTHING;
@@ -170,19 +152,6 @@ INSERT INTO events (
   id, name, description, image_url, date, city, venue, organizer,
   route_info, facilities, photo_spots, created_by
 ) VALUES
-  ('e1',
-    'Surabaya Sunrise Fun Run',
-    'Lari santai menyambut matahari terbit di jantung Kota Pahlawan. Cocok untuk pemula, keluarga, dan komunitas.',
-    'assets/images/fun_run/fun_run_01.jpg',
-    TO_CHAR((CURRENT_DATE + INTERVAL '31 days' + INTERVAL '5 hours'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-    'Surabaya',
-    'Taman Bungkul',
-    'Pelari Kalcer Run Community',
-    'Start Taman Bungkul → Jl. Raya Darmo → Jl. Diponegoro → kembali ke Taman Bungkul.',
-    '["Jersey eksklusif", "Medali finisher", "Nomor BIB", "Water station", "Medical station", "Foto dokumentasi"]'::jsonb,
-    '["Start - Gerbang Taman", "KM 1 - Jl. Raya Darmo", "Finish Line"]'::jsonb,
-    'seed:mock'
-  ),
   ('e2',
     'Jogja Heritage Run',
     'Menyusuri jalan-jalan bersejarah Yogyakarta dengan suasana budaya yang kental.',
@@ -497,12 +466,80 @@ INSERT INTO events (
   )
 ON CONFLICT (id) DO NOTHING;
 
+UPDATE orders
+SET total = COALESCE((
+      SELECT SUM(p.price)
+      FROM order_items oi
+      JOIN photos p ON p.id = oi.photo_id
+      WHERE oi.order_id = orders.id
+        AND p.event_id NOT IN ('event-surabaya-sunrise', 'e1')
+    ), 0),
+    photo_count = (
+      SELECT COUNT(*)
+      FROM order_items oi
+      JOIN photos p ON p.id = oi.photo_id
+      WHERE oi.order_id = orders.id
+        AND p.event_id NOT IN ('event-surabaya-sunrise', 'e1')
+    )
+WHERE id IN (
+  SELECT oi.order_id
+  FROM order_items oi
+  JOIN photos p ON p.id = oi.photo_id
+  JOIN events e ON e.id = p.event_id
+  WHERE e.id IN ('event-surabaya-sunrise', 'e1')
+    AND e.created_by IN ('seed', 'seed:mock')
+);
+
+DELETE FROM orders
+WHERE photo_count = 0
+  AND id IN (
+    SELECT oi.order_id
+    FROM order_items oi
+    JOIN photos p ON p.id = oi.photo_id
+    JOIN events e ON e.id = p.event_id
+    WHERE e.id IN ('event-surabaya-sunrise', 'e1')
+      AND e.created_by IN ('seed', 'seed:mock')
+  );
+
+DELETE FROM order_items
+WHERE photo_id IN (
+  SELECT p.id
+  FROM photos p
+  JOIN events e ON e.id = p.event_id
+  WHERE e.id IN ('event-surabaya-sunrise', 'e1')
+    AND e.created_by IN ('seed', 'seed:mock')
+);
+
+DELETE FROM photo_reports
+WHERE photo_id IN (
+  SELECT p.id
+  FROM photos p
+  JOIN events e ON e.id = p.event_id
+  WHERE e.id IN ('event-surabaya-sunrise', 'e1')
+    AND e.created_by IN ('seed', 'seed:mock')
+);
+
+DELETE FROM registrations
+WHERE event_id IN (
+  SELECT id FROM events
+  WHERE id IN ('event-surabaya-sunrise', 'e1')
+    AND created_by IN ('seed', 'seed:mock')
+);
+
+DELETE FROM photos
+WHERE event_id IN (
+  SELECT id FROM events
+  WHERE id IN ('event-surabaya-sunrise', 'e1')
+    AND created_by IN ('seed', 'seed:mock')
+);
+
+DELETE FROM events
+WHERE id IN ('event-surabaya-sunrise', 'e1')
+  AND created_by IN ('seed', 'seed:mock');
+
 INSERT INTO categories (
   id, event_id, name, distance_km, price, quota
 ) VALUES
-  ('e1-3k', 'e1', '3K Fun Run', 3.0, 95000, 500),
-  ('e1-5k', 'e1', '5K Fun Run', 5.0, 125000, 800),
-  ('e1-10k', 'e1', '10K Race', 10.0, 175000, 400),
   ('e2-5k', 'e2', '5K Fun Run', 5.0, 135000, 700),
   ('e2-10k', 'e2', '10K Race', 10.0, 185000, 500),
   ('e2-21k', 'e2', '21K Half Marathon', 21.1, 285000, 300),

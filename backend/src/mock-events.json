@@ -1,53 +1,5 @@
 [
   {
-    "id": "e1",
-    "name": "Surabaya Sunrise Fun Run",
-    "description": "Lari santai menyambut matahari terbit di jantung Kota Pahlawan. Cocok untuk pemula, keluarga, dan komunitas.",
-    "imageUrl": "assets/images/fun_run/fun_run_01.jpg",
-    "daysFromNow": 31,
-    "hour": 5,
-    "city": "Surabaya",
-    "venue": "Taman Bungkul",
-    "organizer": "Pelari Kalcer Run Community",
-    "routeInfo": "Start Taman Bungkul → Jl. Raya Darmo → Jl. Diponegoro → kembali ke Taman Bungkul.",
-    "facilities": [
-      "Jersey eksklusif",
-      "Medali finisher",
-      "Nomor BIB",
-      "Water station",
-      "Medical station",
-      "Foto dokumentasi"
-    ],
-    "photoSpots": [
-      "Start - Gerbang Taman",
-      "KM 1 - Jl. Raya Darmo",
-      "Finish Line"
-    ],
-    "categories": [
-      {
-        "id": "e1-3k",
-        "name": "3K Fun Run",
-        "distanceKm": 3.0,
-        "price": 95000,
-        "quota": 500
-      },
-      {
-        "id": "e1-5k",
-        "name": "5K Fun Run",
-        "distanceKm": 5.0,
-        "price": 125000,
-        "quota": 800
-      },
-      {
-        "id": "e1-10k",
-        "name": "10K Race",
-        "distanceKm": 10.0,
-        "price": 175000,
-        "quota": 400
-      }
-    ]
-  },
-  {
     "id": "e2",
     "name": "Jogja Heritage Run",
     "description": "Menyusuri jalan-jalan bersejarah Yogyakarta dengan suasana budaya yang kental.",
