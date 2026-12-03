@@ -11,17 +11,8 @@ import '../../core/widgets/widgets.dart';
 import '../../data/model/models.dart';
 import '../../data/model/user_model.dart';
 import 'event_detail_screen.dart';
+import 'events_race_banner.dart';
 import 'runner_cubits.dart';
-
-// ─── Distance filter chips ───────────────────────────────────────────────────
-const _kDistanceFilters = <(String, int?)>[
-  ('Semua', null),
-  ('3K', 3),
-  ('5K', 5),
-  ('10K', 10),
-  ('21K', 21),
-  ('42K', 42),
-];
 
 // ─── Quick city chips ───────────────────────────────────────────────────────
 const _kQuickCities = <String>[
@@ -180,28 +171,33 @@ class _EventsTabState extends State<EventsTab>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Header ────────────────────────────────────────────────────────
-            FadeTransition(
-              opacity: CurvedAnimation(
-                parent: _headerAnim,
-                curve: const Interval(0, 0.6, curve: Curves.easeOut),
-              ),
-              child: SlideTransition(
-                position:
-                    Tween<Offset>(
-                      begin: const Offset(0, -0.04),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(
-                        parent: _headerAnim,
-                        curve: const Interval(
-                          0,
-                          0.6,
-                          curve: Curves.easeOutCubic,
-                        ),
-                      ),
+            // ── Header + Animasi Lari Menggantung ─────────────────────────────
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 58),
+                  child: FadeTransition(
+                    opacity: CurvedAnimation(
+                      parent: _headerAnim,
+                      curve: const Interval(0, 0.6, curve: Curves.easeOut),
                     ),
-                child: AnimatedBuilder(
+                    child: SlideTransition(
+                      position:
+                          Tween<Offset>(
+                            begin: const Offset(0, -0.04),
+                            end: Offset.zero,
+                          ).animate(
+                            CurvedAnimation(
+                              parent: _headerAnim,
+                              curve: const Interval(
+                                0,
+                                0.6,
+                                curve: Curves.easeOutCubic,
+                              ),
+                            ),
+                          ),
+                      child: AnimatedBuilder(
                   animation: Listenable.merge([_ambientCtrl, _pulseCtrl]),
                   builder: (context, headerBody) {
                     final t = _ambientCtrl.value;
@@ -265,12 +261,7 @@ class _EventsTabState extends State<EventsTab>
                           colors: animatedColors,
                         ),
                         borderRadius: const BorderRadius.vertical(
-                          bottom: Radius.circular(28),
-                        ),
-                        border: Border.all(
-                          color: Colors.white.withValues(
-                            alpha: (_searchFocused ? 0.3 : 0.16) + pulse * 0.16,
-                          ),
+                          bottom: Radius.circular(30),
                         ),
                         boxShadow: [
                           BoxShadow(
@@ -332,7 +323,7 @@ class _EventsTabState extends State<EventsTab>
                           16,
                           MediaQuery.paddingOf(context).top + 16,
                           16,
-                          18,
+                          68,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -564,67 +555,28 @@ class _EventsTabState extends State<EventsTab>
                       ),
                 ),
               ),
-            ),
-
-            const SizedBox(height: 14),
-
-            // ── Distance Filter Chips ─────────────────────────────────────────
-            FadeTransition(
-              opacity: CurvedAnimation(
-                parent: _headerAnim,
-                curve: const Interval(0.2, 0.75, curve: Curves.easeOut),
-              ),
-              child: SizedBox(
-                height: 54,
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: line),
-                    boxShadow: dark
-                        ? null
-                        : [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                  ),
-                  child: Center(
-                    child: SizedBox(
-                      height: 38,
-                      child: BlocBuilder<EventsCubit, Load<List<RunEvent>>>(
-                        builder: (context, _) {
-                          return ListView(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            children: [
-                              for (final o in _kDistanceFilters)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: _FilterPill(
-                                    label: context.tr(o.$1),
-                                    selected: cubit.distance == o.$2,
-                                    onTap: () {
-                                      HapticFeedback.selectionClick();
-                                      _triggerHeaderPulse();
-                                      cubit.setDistance(o.$2);
-                                    },
-                                  ),
-                                ),
-                            ],
-                          );
-                        },
-                      ),
+                ),
+                ),
+                Positioned(
+                  left: 14,
+                  right: 14,
+                  bottom: 0,
+                  child: FadeTransition(
+                    opacity: CurvedAnimation(
+                      parent: _headerAnim,
+                      curve: const Interval(0.2, 0.85, curve: Curves.easeOut),
+                    ),
+                    child: EventsRaceStage(
+                      selectedCity: _selectedCity,
+                      searchFocused: _searchFocused,
+                      dark: dark,
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
 
             // ── Event List ────────────────────────────────────────────────────
             Expanded(
@@ -1207,88 +1159,6 @@ class _SectionHeader extends StatelessWidget {
                 ),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Filter Pill ──────────────────────────────────────────────────────────────
-class _FilterPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _FilterPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final surface = AppColors.surfaceOf(context);
-    final line = AppColors.lineOf(context);
-    final ink = AppColors.inkOf(context);
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          gradient: selected
-              ? const LinearGradient(
-                  colors: [Color(0xFFFF7A45), AppColors.primary],
-                )
-              : null,
-          color: selected ? null : surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? AppColors.primary : line,
-            width: selected ? 0 : 1,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.28),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              context.tr(label),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : ink,
-              ),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              child: selected
-                  ? const Padding(
-                      padding: EdgeInsets.only(left: 5),
-                      child: Icon(
-                        Icons.check_rounded,
-                        key: ValueKey('selected-distance'),
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const SizedBox(
-                      key: ValueKey('unselected-distance'),
-                      width: 0,
-                    ),
-            ),
           ],
         ),
       ),

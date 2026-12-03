@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pelari_kalcer/data/model/models.dart';
 import 'package:pelari_kalcer/data/model/user_model.dart';
 import 'package:pelari_kalcer/data/repo/mock_pelari_kalcer_repository.dart';
+import 'package:pelari_kalcer/features/runner/events_race_banner.dart';
 import 'package:pelari_kalcer/features/runner/events_tab.dart';
 import 'package:pelari_kalcer/features/runner/runner_cubits.dart';
 
@@ -17,7 +18,7 @@ class _EmptyEventsRepo extends MockPelariKalcerRepository {
 
 void main() {
   testWidgets(
-    'EventsTab header animates color, track, and runner icon interactively',
+    'EventsTab replaces distance filter bar with hanging EventsRaceStage on header',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -44,17 +45,38 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 600));
 
-      final runnerFinder = find.byKey(const ValueKey('events-header-runner'));
-      expect(runnerFinder, findsOneWidget);
+      // Pilihan jarak lari dihilangkan
+      expect(find.text('Semua'), findsNothing);
+      expect(find.text('3K'), findsNothing);
+      expect(find.text('5K'), findsNothing);
+      expect(find.text('10K'), findsNothing);
+      expect(find.text('21K'), findsNothing);
+      expect(find.text('42K'), findsNothing);
 
-      await tester.tap(runnerFinder);
-      for (var i = 0; i < 10; i++) {
+      // Animasi menggantung pada header
+      final stageFinder = find.byKey(const ValueKey('events-race-stage'));
+      expect(find.byType(EventsRaceStage), findsOneWidget);
+      expect(stageFinder, findsOneWidget);
+
+      final searchBottom = tester.getBottomLeft(find.byType(TextField)).dy;
+      final stageTop = tester.getTopLeft(stageFinder).dy;
+      expect(stageTop, greaterThan(searchBottom));
+
+      // Interaksi langsung pada panggung lari & header
+      await tester.tap(stageFinder);
+      for (var i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 40));
       }
 
-      await tester.tap(find.text('10K'));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(cubit.distance, 10);
+      await tester.drag(stageFinder, const Offset(60, 0));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+
+      final runnerFinder = find.byKey(const ValueKey('events-header-runner'));
+      expect(runnerFinder, findsOneWidget);
+      await tester.tap(runnerFinder);
+      await tester.pump(const Duration(milliseconds: 250));
 
       await tester.tap(find.text('Jakarta'));
       await tester.pump(const Duration(milliseconds: 300));
@@ -66,7 +88,7 @@ void main() {
     },
   );
 
-  testWidgets('EventsTab header handles disableAnimations cleanly', (
+  testWidgets('EventsTab and EventsRaceStage handle disableAnimations cleanly', (
     tester,
   ) async {
     final cubit = EventsCubit(_EmptyEventsRepo());
@@ -91,7 +113,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.byKey(const ValueKey('events-header-runner')), findsOneWidget);
+    expect(find.byType(EventsRaceStage), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

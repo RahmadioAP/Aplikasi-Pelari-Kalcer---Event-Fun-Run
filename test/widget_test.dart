@@ -201,7 +201,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Events header keeps its copy and animates distance selection', (
+  testWidgets('Events header keeps its copy and shows hanging race banner', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -236,11 +236,12 @@ void main() {
     expect(find.text('run this week?'), findsOneWidget);
     expect(find.text('Search events, city, location...'), findsOneWidget);
     expect(find.text('Jakarta'), findsOneWidget);
+    expect(find.text('5K'), findsNothing);
+    expect(find.byKey(const ValueKey('events-race-stage')), findsOneWidget);
 
-    await tester.tap(find.text('5K'));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(cubit.distance, 5);
-    expect(tester.takeException(), isNull, reason: 'filter selection layout');
+    await tester.tap(find.byKey(const ValueKey('events-race-stage')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull, reason: 'race stage tap layout');
 
     await tester.pumpWidget(const SizedBox.shrink());
     await cubit.close();
