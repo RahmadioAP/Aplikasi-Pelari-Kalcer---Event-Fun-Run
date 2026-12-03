@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -24,26 +25,62 @@ class RunTrackerTab extends StatefulWidget {
 
 class _RunTrackerTabState extends State<RunTrackerTab> {
   static const _fallbackCenter = LatLng(3.5952, 98.6722);
-  static const _locationSettings = LocationSettings(
-    accuracy: LocationAccuracy.best,
-    distanceFilter: 5,
-  );
+  static const _maxRouteAccuracyMeters = 35.0;
+  static const _maxDisplayAccuracyMeters = 100.0;
+  static const _maxStartAccuracyMeters = 50.0;
   static const _mapAttribution = '© OpenStreetMap contributors';
 
   final _mapController = MapController();
   final _stopwatch = Stopwatch();
   final List<LatLng> _route = [];
+  final LocationSettings _locationSettings = _createLocationSettings();
   StreamSubscription<Position>? _positionSubscription;
   Timer? _elapsedTicker;
   _RunStatus _status = _RunStatus.ready;
   Duration _elapsed = Duration.zero;
   double _distanceMeters = 0;
   LatLng? _currentLocation;
+  double _currentHeadingDegrees = 0;
   bool _isStarting = false;
   bool _isLocating = false;
 
   bool get _isTracking =>
       _status == _RunStatus.running || _status == _RunStatus.paused;
+
+  static LocationSettings _createLocationSettings({Duration? timeLimit}) {
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android => AndroidSettings(
+        accuracy: LocationAccuracy.bestForNavigation,
+        distanceFilter: 0,
+        intervalDuration: const Duration(seconds: 1),
+        maxUpdateAge: Duration.zero,
+        timeLimit: timeLimit,
+      ),
+      TargetPlatform.iOS || TargetPlatform.macOS => AppleSettings(
+        accuracy: LocationAccuracy.bestForNavigation,
+        distanceFilter: 0,
+        activityType: ActivityType.fitness,
+        pauseLocationUpdatesAutomatically: false,
+        allowBackgroundLocationUpdates: false,
+        timeLimit: timeLimit,
+      ),
+      _ => LocationSettings(
+        accuracy: LocationAccuracy.bestForNavigation,
+        distanceFilter: 0,
+        timeLimit: timeLimit,
+      ),
+    };
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _locateCurrentUser();
+      });
+    }
+  }
 
   @override
   void didUpdateWidget(covariant RunTrackerTab oldWidget) {
@@ -86,16 +123,18 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
       if (!await _ensureLocationAccess()) return;
 
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 12),
+        locationSettings: _createLocationSettings(
+          timeLimit: const Duration(seconds: 20),
         ),
       );
-      if (!mounted) return;
+      if (!mounted || _status == _RunStatus.running) return;
 
       final point = LatLng(position.latitude, position.longitude);
       setState(() {
         _currentLocation = point;
+        if (position.heading >= 0 && position.heading < 360) {
+          _currentHeadingDegrees = position.heading;
+        }
         if (_status == _RunStatus.running && _route.isEmpty) {
           _route.add(point);
         }
@@ -128,17 +167,43 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
     try {
       if (!await _ensureLocationAccess()) return;
       if (!mounted) return;
+      final initialPosition = await Geolocator.getCurrentPosition(
+        locationSettings: _createLocationSettings(
+          timeLimit: const Duration(seconds: 20),
+        ),
+      );
+      if (!mounted) return;
+      if (initialPosition.accuracy > _maxStartAccuracyMeters) {
+        _showMessage(
+          context.tr(
+            'GPS belum cukup akurat (±{accuracy} m). Tunggu di area terbuka lalu coba lagi.',
+            {'accuracy': initialPosition.accuracy.round()},
+          ),
+        );
+        return;
+      }
+
+      final startPoint = LatLng(
+        initialPosition.latitude,
+        initialPosition.longitude,
+      );
       _stopwatch
         ..reset()
         ..start();
       setState(() {
         _route
           ..clear()
-          ..addAll(_currentLocation == null ? [] : [_currentLocation!]);
+          ..add(startPoint);
+        _currentLocation = startPoint;
+        _currentHeadingDegrees =
+            initialPosition.heading >= 0 && initialPosition.heading < 360
+            ? initialPosition.heading
+            : 0;
         _distanceMeters = 0;
         _elapsed = Duration.zero;
         _status = _RunStatus.running;
       });
+      _mapController.move(startPoint, 16);
       _startElapsedTicker();
       _listenForPositions();
     } on MissingPluginException {
@@ -190,18 +255,44 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
         ? 0
         : _distanceBetween(previous, point);
 
-    // Ignore inaccurate fixes and implausible GPS jumps instead of distorting
-    // the recorded route and distance.
-    if (position.accuracy > 35 || segmentMeters > 100) return;
+    if (position.accuracy > _maxDisplayAccuracyMeters) return;
+    final canRecordRoute =
+        position.accuracy <= _maxRouteAccuracyMeters && segmentMeters <= 100;
 
     setState(() {
-      if (previous == null || segmentMeters >= 2) {
+      if (canRecordRoute && (previous == null || segmentMeters >= 2)) {
         _route.add(point);
         _distanceMeters += segmentMeters;
+        if (previous != null) {
+          _currentHeadingDegrees = _bearingBetween(previous, point);
+        } else if (position.speed >= 0.5 &&
+            position.heading >= 0 &&
+            position.heading < 360) {
+          _currentHeadingDegrees = position.heading;
+        }
+      } else if (position.speed >= 0.5 &&
+          position.heading >= 0 &&
+          position.heading < 360) {
+        _currentHeadingDegrees = position.heading;
       }
       _currentLocation = point;
     });
     _mapController.move(point, 16);
+  }
+
+  double _bearingBetween(LatLng first, LatLng second) {
+    final firstLatitude = _degreesToRadians(first.latitude);
+    final secondLatitude = _degreesToRadians(second.latitude);
+    final longitudeDelta = _degreesToRadians(
+      second.longitude - first.longitude,
+    );
+    final y = math.sin(longitudeDelta) * math.cos(secondLatitude);
+    final x =
+        math.cos(firstLatitude) * math.sin(secondLatitude) -
+        math.sin(firstLatitude) *
+            math.cos(secondLatitude) *
+            math.cos(longitudeDelta);
+    return (math.atan2(y, x) * 180 / math.pi + 360) % 360;
   }
 
   double _distanceBetween(LatLng first, LatLng second) {
@@ -735,22 +826,30 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
                         markers: [
                           Marker(
                             point: currentPoint,
-                            width: 24,
-                            height: 24,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 4,
-                                ),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x33000000),
-                                    blurRadius: 8,
+                            width: 36,
+                            height: 36,
+                            child: Transform.rotate(
+                              angle: _degreesToRadians(_currentHeadingDegrees),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 3,
                                   ),
-                                ],
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x33000000),
+                                      blurRadius: 8,
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.navigation_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
                               ),
                             ),
                           ),
@@ -763,6 +862,54 @@ class _RunTrackerTabState extends State<RunTrackerTab> {
                     ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceOf(context),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.lineOf(context)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    currentPoint == null
+                        ? Icons.gps_not_fixed_rounded
+                        : _status == _RunStatus.running
+                        ? Icons.gps_fixed_rounded
+                        : Icons.location_on_outlined,
+                    size: 18,
+                    color: currentPoint == null
+                        ? AppColors.mutedOf(context)
+                        : _status == _RunStatus.running
+                        ? AppColors.success
+                        : AppColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      currentPoint == null
+                          ? _isLocating
+                                ? context.tr('Mencari lokasi GPS...')
+                                : context.tr('Lokasi GPS belum tersedia')
+                          : _status == _RunStatus.running
+                          ? context.tr('GPS LIVE')
+                          : context.tr('GPS terhubung'),
+                      style: TextStyle(
+                        color: AppColors.inkOf(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (currentPoint == null && !_isLocating)
+                    TextButton(
+                      onPressed: _locateCurrentUser,
+                      child: Text(context.tr('Coba lagi')),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: 18),
