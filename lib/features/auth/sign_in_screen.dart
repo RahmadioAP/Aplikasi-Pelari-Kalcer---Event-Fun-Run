@@ -7,6 +7,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/repo/auth_repository.dart';
 import '../app_routes.dart';
 import 'auth_cubit.dart';
+import 'running_track_banner.dart';
 import 'sign_up_screen.dart';
 
 class SignInScreen extends StatelessWidget {
@@ -36,6 +37,7 @@ class _SignInViewState extends State<_SignInView>
   final _pass = TextEditingController();
   bool _remember = false;
   bool _hide = true;
+  bool _formReady = false;
 
   late final AnimationController _animCtrl;
   late final Animation<double> _headerFade;
@@ -66,6 +68,9 @@ class _SignInViewState extends State<_SignInView>
           ),
         );
 
+    _email.addListener(_syncFormReady);
+    _pass.addListener(_syncFormReady);
+
     context.read<SessionRepository>().rememberedCredentials().then((c) {
       if (c != null && mounted) {
         setState(() {
@@ -77,8 +82,18 @@ class _SignInViewState extends State<_SignInView>
     });
   }
 
+  void _syncFormReady() {
+    final ready =
+        _email.text.trim().isNotEmpty && _pass.text.trim().isNotEmpty;
+    if (ready != _formReady && mounted) {
+      setState(() => _formReady = ready);
+    }
+  }
+
   @override
   void dispose() {
+    _email.removeListener(_syncFormReady);
+    _pass.removeListener(_syncFormReady);
     _animCtrl.dispose();
     _email.dispose();
     _pass.dispose();
@@ -115,82 +130,41 @@ class _SignInViewState extends State<_SignInView>
           body: SingleChildScrollView(
             child: Column(
               children: [
-                // ── Header gradien oranye ─────────────────────────────────
+                // ── Header gradien oranye dengan animasi lari menonjol ───
                 FadeTransition(
                   opacity: _headerFade,
-                  child: Container(
-                    width: double.infinity,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.primary, Color(0xFFFF7E47)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                  child: RunningLoginHeader(
+                    isSprinting: s.status == AuthStatus.loading,
+                    formReady: _formReady,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const PelariKalcerLogo(size: 36, light: true),
+                          const SizedBox(height: 14),
+                          Text(
+                            context.tr('Selamat datang!'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            context.tr(
+                              'Masuk untuk ikut event lari dan temukan fotomu.',
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13.5,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
                       ),
-                      borderRadius: BorderRadius.vertical(
-                        bottom: Radius.circular(32),
-                      ),
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          right: -28,
-                          top: -24,
-                          child: Container(
-                            width: 140,
-                            height: 140,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: .10),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: -40,
-                          bottom: -45,
-                          child: Container(
-                            width: 120,
-                            height: 120,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: .08),
-                            ),
-                          ),
-                        ),
-                        SafeArea(
-                          bottom: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                PelariKalcerLogo(size: 38, light: true),
-                                SizedBox(height: 24),
-                                Text(
-                                  context.tr('Selamat datang!'),
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
-                                SizedBox(height: 6),
-                                Text(
-                                  context.tr(
-                                    'Masuk untuk ikut event lari dan temukan fotomu.',
-                                  ),
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 14,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ),
