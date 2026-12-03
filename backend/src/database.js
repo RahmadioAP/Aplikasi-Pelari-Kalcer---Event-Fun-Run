@@ -141,7 +141,7 @@ const legacySeedEvents = [
     name: 'Jakarta Night Run',
     description: 'Nikmati suasana malam Jakarta sambil berlari bersama.',
     imageUrl:
-      'https://images.unsplash.com/photo-1530549387789-4c1017266635?w=900&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=900&h=600&fit=crop',
     daysFromNow: 28,
     city: 'Jakarta',
     venue: 'Gelora Bung Karno',
@@ -248,6 +248,13 @@ async function seedDatabase(db) {
         JSON.stringify(event.photoSpots),
         'seed',
       ]);
+      if (event.id === 'event-jakarta-night') {
+        await client.query(`
+          UPDATE events
+          SET image_url = ?
+          WHERE id = ? AND created_by = 'seed'
+        `, [event.imageUrl, event.id]);
+      }
       for (const [index, category] of event.categories.entries()) {
         await client.query(`
           INSERT INTO categories (

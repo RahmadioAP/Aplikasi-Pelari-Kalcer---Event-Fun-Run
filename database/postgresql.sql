@@ -138,7 +138,7 @@ INSERT INTO events (
     'event-jakarta-night',
     'Jakarta Night Run',
     'Nikmati suasana malam Jakarta sambil berlari bersama.',
-    'https://images.unsplash.com/photo-1530549387789-4c1017266635?w=900&h=600&fit=crop',
+    'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=900&h=600&fit=crop',
     TO_CHAR((CURRENT_TIMESTAMP AT TIME ZONE 'UTC') + INTERVAL '28 days',
       'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
     'Jakarta',
@@ -150,6 +150,10 @@ INSERT INTO events (
     'seed'
   )
 ON CONFLICT (id) DO NOTHING;
+
+UPDATE events
+SET image_url = 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=900&h=600&fit=crop'
+WHERE id = 'event-jakarta-night' AND created_by = 'seed';
 
 INSERT INTO categories (
   id, event_id, name, distance_km, price, quota
