@@ -27,16 +27,51 @@ class _StageParticle {
   }) : life = maxLife;
 }
 
-/// Panggung animasi lari interaktif dengan garis lintasan minimalis melengkung
-/// di bawah header halaman Events (`EventsTab`) tanpa blok warna jalan.
+class _StageCallout {
+  double x;
+  double y;
+  double life;
+  final double maxLife;
+  final String text;
+  final Color color;
+
+  _StageCallout({
+    required this.x,
+    required this.y,
+    required this.text,
+    required this.color,
+    this.maxLife = 0.85,
+  }) : life = maxLife;
+}
+
+class _FootstepPulse {
+  double x;
+  double y;
+  double progress;
+  final double strength;
+
+  _FootstepPulse({
+    required this.x,
+    required this.y,
+    required this.strength,
+  }) : progress = 0.0;
+}
+
+/// Panggung animasi lari interaktif dengan latar rumah & gedung perkotaan
+/// serta lintasan lari melengkung yang responsif di bawah header halaman Events
+/// (`EventsTab`).
 ///
 /// Menggabungkan:
-/// - **Garis lintasan minimalis**: garis jalur melengkung halus, garis putus-putus
-///   pembagi jalur, penanda jarak `3K–42K`, dan efek miring 3D (`Matrix4`) saat
-///   disentuh/digeser tanpa blok warna tambahan di bawah header.
-/// - **Interaktif langsung**: ketuk untuk lompat & *sprint boost* dengan kilatan
-///   cahaya; geser horizontal untuk mengarahkan pelari dan memiringkan
-///   panggung secara 3D.
+/// - **Latar rumah & gedung perkotaan paralaks**: deretan rumah beratap miring,
+///   apartemen, gedung perkantoran berbayang 3D, dan pepohonan taman kota yang
+///   bergerak lembut di belakang pelari.
+/// - **Lintasan reaktif elastis**: pita lintasan tipis bertepi tegas dengan garis
+///   pembagi jalur yang melentur/memantul secara elastis saat diketuk atau
+///   ketika pelari mendarat, disertai gelombang energi & riak jejak langkah.
+/// - **Interaktif langsung yang menonjol**: ketuk untuk lompat, *sprint boost*,
+///   gelombang kejut ganda, percikan partikel, dan teks *callout*; geser
+///   horizontal untuk memacu pelari, memunculkan sorotan kecepatan di jalan,
+///   dan memiringkan lintasan secara 3D (`Matrix4`).
 class EventsRaceStage extends StatefulWidget {
   final String? selectedCity;
   final bool searchFocused;
@@ -82,9 +117,18 @@ class _EventsRaceStageState extends State<EventsRaceStage>
   bool _isDragging = false;
   Offset? _ripplePos;
   double _rippleProgress = 0;
+  double _trackWaveProgress = 0;
+  double _trackWaveOriginX = 180;
+  bool _trackWaveActive = false;
+  double _trackFlex = 0;
+  double _trackFlexPhase = 0;
+  double _trackFlexX = 180;
+  double _dragParticleAccum = 0;
   double _lastWidth = 360;
 
   final List<_StageParticle> _particles = [];
+  final List<_StageCallout> _callouts = [];
+  final List<_FootstepPulse> _footsteps = [];
   final Map<int, double> _lastGateX = {};
   final math.Random _rng = math.Random(23);
   final ValueNotifier<int> _repaintTick = ValueNotifier<int>(0);
@@ -120,11 +164,19 @@ class _EventsRaceStageState extends State<EventsRaceStage>
     final searchActivated = !oldWidget.searchFocused && widget.searchFocused;
 
     if (cityChanged || searchActivated) {
-      _boost = math.max(_boost, 0.78);
-      _flash = math.max(_flash, 0.85);
-      _tiltX = 0.045;
-      _flashOrigin = Offset(_runnerX(_lastWidth) + 26, 54);
-      _spawnBurst(x: _runnerX(_lastWidth), y: 92, count: 9);
+      _boost = math.max(_boost, 0.90);
+      _flash = math.max(_flash, 0.95);
+      _tiltX = 0.075;
+      final rx = _runnerX(_lastWidth);
+      _flashOrigin = Offset(rx + 24, 52);
+      _triggerTrackWave(rx);
+      _triggerTrackFlex(rx, 0.7);
+      _spawnBurst(x: rx, y: 90, count: 14);
+      _spawnCallout(
+        x: rx,
+        y: 26,
+        text: cityChanged ? '📍 LET\'S RUN!' : '⚡ SPRINT!',
+      );
     }
   }
 
@@ -161,9 +213,26 @@ class _EventsRaceStageState extends State<EventsRaceStage>
     _currentSpeed += (targetSpeed - _currentSpeed) * blend;
     _currentLean += (targetLean - _currentLean) * blend;
 
+    final prevHeroSin = math.sin(_heroStride);
     _heroStride =
         (_heroStride + dt * _currentSpeed * 2 * math.pi * 1.30) %
         (2 * math.pi * 1000);
+    final nextHeroSin = math.sin(_heroStride);
+    if (!_isJumping &&
+        ((prevHeroSin < 0 && nextHeroSin >= 0) ||
+            (prevHeroSin > 0 && nextHeroSin <= 0))) {
+      final rx = _runnerX(_lastWidth);
+      _footsteps.add(
+        _FootstepPulse(
+          x: rx,
+          y: 96.0,
+          strength: (0.45 + _boost * 0.55 + (_isDragging ? 0.25 : 0.0)).clamp(
+            0.45,
+            1.2,
+          ),
+        ),
+      );
+    }
     _buddyAStride =
         (_buddyAStride + dt * 1.06 * 2 * math.pi * 1.30) % (2 * math.pi * 1000);
     _buddyBStride =
@@ -184,27 +253,50 @@ class _EventsRaceStageState extends State<EventsRaceStage>
     _buddyBRelX += (targetBuddyB - _buddyBRelX) * math.min(1.0, dt * 2.2);
 
     if (prevBuddyARel > 6 && _buddyARelX <= 6) {
-      _spawnBurst(x: _runnerX(_lastWidth), y: 92, count: 9);
+      final rx = _runnerX(_lastWidth);
+      _triggerTrackWave(rx);
+      _spawnBurst(x: rx, y: 90, count: 12);
+      _spawnCallout(x: rx, y: 24, text: '🔥 SALIP!');
     }
 
-    if (_boost > 0) _boost = math.max(0.0, _boost - dt * 0.85);
-    if (_flash > 0) _flash = math.max(0.0, _flash - dt * 2.4);
+    if (_boost > 0) _boost = math.max(0.0, _boost - dt * 0.72);
+    if (_flash > 0) _flash = math.max(0.0, _flash - dt * 2.1);
 
     if (_isJumping) {
-      _jumpPhase += dt * 1.9;
+      _jumpPhase += dt * 1.85;
       if (_jumpPhase >= 1.0) {
         _jumpPhase = 0;
         _isJumping = false;
-        _spawnBurst(x: _runnerX(_lastWidth), y: 98, count: 8);
+        final rx = _runnerX(_lastWidth);
+        _ripplePos = Offset(rx, 94);
+        _rippleProgress = 0;
+        _triggerTrackWave(rx);
+        _triggerTrackFlex(rx, 1.0);
+        _spawnBurst(x: rx, y: 96, count: 14);
       }
     }
 
     if (_ripplePos != null) {
-      _rippleProgress += dt * 1.85;
+      _rippleProgress += dt * 1.55;
       if (_rippleProgress >= 1.0) {
         _ripplePos = null;
         _rippleProgress = 0;
       }
+    }
+
+    if (_trackWaveActive) {
+      _trackWaveProgress += dt * 1.45;
+      if (_trackWaveProgress >= 1.0) {
+        _trackWaveActive = false;
+        _trackWaveProgress = 0;
+      }
+    }
+
+    if (_trackFlex > 0.005) {
+      _trackFlex = math.max(0.0, _trackFlex - dt * 1.85);
+      _trackFlexPhase += dt * 24.0;
+    } else {
+      _trackFlex = 0;
     }
 
     if (!_isDragging) {
@@ -212,11 +304,11 @@ class _EventsRaceStageState extends State<EventsRaceStage>
       _dragVelocityX *= math.pow(0.04, dt).toDouble();
     }
 
-    // Kemiringan 3D halus mengikuti tarikan/lompatan
-    final targetTiltY = (-_dragOffsetX / math.max(80.0, _lastWidth)) * 0.14;
-    final targetTiltX = (_isJumping ? -0.05 : 0.0) + _boost * 0.045;
-    _tiltY += (targetTiltY - _tiltY) * math.min(1.0, dt * 8.0);
-    _tiltX += (targetTiltX - _tiltX) * math.min(1.0, dt * 8.0);
+    // Kemiringan 3D responsif mengikuti tarikan, lompatan, & sprint
+    final targetTiltY = (-_dragOffsetX / math.max(80.0, _lastWidth)) * 0.24;
+    final targetTiltX = (_isJumping ? -0.08 : 0.0) + _boost * 0.085;
+    _tiltY += (targetTiltY - _tiltY) * math.min(1.0, dt * 9.0);
+    _tiltX += (targetTiltX - _tiltX) * math.min(1.0, dt * 9.0);
 
     for (var i = _particles.length - 1; i >= 0; i--) {
       final p = _particles[i];
@@ -227,7 +319,26 @@ class _EventsRaceStageState extends State<EventsRaceStage>
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 145 * dt;
+      p.vy += 155 * dt;
+    }
+
+    for (var i = _footsteps.length - 1; i >= 0; i--) {
+      final f = _footsteps[i];
+      f.x -= dt * _currentSpeed * 115.0;
+      f.progress += dt * 2.1;
+      if (f.progress >= 1.0 || f.x < -30) {
+        _footsteps.removeAt(i);
+      }
+    }
+
+    for (var i = _callouts.length - 1; i >= 0; i--) {
+      final c = _callouts[i];
+      c.life -= dt;
+      if (c.life <= 0) {
+        _callouts.removeAt(i);
+        continue;
+      }
+      c.y -= 24 * dt;
     }
 
     _repaintTick.value++;
@@ -243,22 +354,50 @@ class _EventsRaceStageState extends State<EventsRaceStage>
     return (base + surge + _dragOffsetX).clamp(minBound, maxBound);
   }
 
+  void _triggerTrackWave(double originX) {
+    _trackWaveOriginX = originX;
+    _trackWaveProgress = 0;
+    _trackWaveActive = true;
+  }
+
+  void _triggerTrackFlex(double originX, double amount) {
+    _trackFlexX = originX;
+    _trackFlex = math.max(_trackFlex, amount.clamp(0.0, 1.2));
+    _trackFlexPhase = 0;
+  }
+
+  void _spawnCallout({
+    required double x,
+    required double y,
+    required String text,
+    Color? color,
+  }) {
+    _callouts.add(
+      _StageCallout(
+        x: x.clamp(48.0, math.max(48.0, _lastWidth - 48.0)),
+        y: y,
+        text: text,
+        color: color ?? (widget.dark ? const Color(0xFFFFE066) : AppColors.primary),
+      ),
+    );
+  }
+
   void _spawnBurst({
     required double x,
     required double y,
     required int count,
   }) {
     for (var i = 0; i < count; i++) {
-      final vx = -35 - _rng.nextDouble() * 110;
-      final vy = -35 - _rng.nextDouble() * 75;
+      final vx = (i % 4 == 0 ? 25 : -45) - _rng.nextDouble() * 120;
+      final vy = -45 - _rng.nextDouble() * 88;
       _particles.add(
         _StageParticle(
-          x: x + (_rng.nextDouble() - 0.5) * 14,
-          y: y + (_rng.nextDouble() - 0.5) * 6,
+          x: x + (_rng.nextDouble() - 0.5) * 18,
+          y: y + (_rng.nextDouble() - 0.5) * 8,
           vx: vx,
           vy: vy,
-          maxLife: 0.48 + _rng.nextDouble() * 0.34,
-          radius: 1.7 + _rng.nextDouble() * 2.1,
+          maxLife: 0.55 + _rng.nextDouble() * 0.36,
+          radius: 2.1 + _rng.nextDouble() * 2.4,
           color: switch (i % 3) {
             0 => widget.dark ? Colors.white : AppColors.primary,
             1 =>
@@ -283,13 +422,21 @@ class _EventsRaceStageState extends State<EventsRaceStage>
     }
     _ripplePos = details.localPosition;
     _rippleProgress = 0;
-    _spawnBurst(x: _runnerX(_lastWidth), y: 94, count: 12);
+    _triggerTrackWave(details.localPosition.dx);
+    _triggerTrackFlex(details.localPosition.dx, 1.0);
+    final rx = _runnerX(_lastWidth);
+    _spawnBurst(x: rx, y: 92, count: 18);
+    _spawnBurst(x: details.localPosition.dx, y: 84, count: 10);
+    _spawnCallout(x: details.localPosition.dx, y: 26, text: '⚡ SPRINT!');
     _repaintTick.value++;
   }
 
   void _handleDragStart(DragStartDetails details) {
     if (_animationsDisabled) return;
     _isDragging = true;
+    _dragParticleAccum = 0;
+    _triggerTrackWave(details.localPosition.dx);
+    _triggerTrackFlex(details.localPosition.dx, 0.55);
     HapticFeedback.selectionClick();
   }
 
@@ -297,9 +444,17 @@ class _EventsRaceStageState extends State<EventsRaceStage>
     if (_animationsDisabled) return;
     final limit = math.max(54.0, _lastWidth * 0.28);
     _dragOffsetX = (_dragOffsetX + details.delta.dx).clamp(-limit, limit);
-    _dragVelocityX = (details.delta.dx * 30).clamp(-280.0, 280.0);
-    if (details.delta.dx > 1.5) {
-      _boost = math.min(1.0, _boost + 0.06);
+    _dragVelocityX = (details.delta.dx * 34).clamp(-320.0, 320.0);
+    if (details.delta.dx.abs() > 1.2) {
+      final gain = details.delta.dx > 0 ? 0.085 : 0.045;
+      _boost = math.min(1.0, _boost + gain);
+      _dragParticleAccum += details.delta.dx.abs();
+      if (_dragParticleAccum >= 12.0) {
+        _dragParticleAccum = 0;
+        final rx = _runnerX(_lastWidth);
+        _triggerTrackFlex(rx, 0.35);
+        _spawnBurst(x: rx - 8, y: 94, count: 5);
+      }
     }
     _repaintTick.value++;
   }
@@ -353,13 +508,24 @@ class _EventsRaceStageState extends State<EventsRaceStage>
                       buddyBX: _runnerX(constraints.maxWidth) + _buddyBRelX,
                       ripplePos: _ripplePos,
                       rippleProgress: _rippleProgress,
+                      trackWaveActive: _trackWaveActive,
+                      trackWaveProgress: _trackWaveProgress,
+                      trackWaveOriginX: _trackWaveOriginX,
+                      trackFlex: _trackFlex,
+                      trackFlexPhase: _trackFlexPhase,
+                      trackFlexX: _trackFlexX,
+                      isDragging: _isDragging,
                       particles: _particles,
+                      footsteps: _footsteps,
+                      callouts: _callouts,
                       lastGateX: _lastGateX,
-                      onDistanceGateCrossed: (gx, gy) {
+                      onDistanceGateCrossed: (gx, gy, distKm) {
                         if (!_animationsDisabled) {
-                          _flash = math.max(_flash, 0.78);
+                          _flash = math.max(_flash, 0.86);
                           _flashOrigin = Offset(gx + 10, gy - 14);
-                          _spawnBurst(x: gx, y: gy, count: 5);
+                          _triggerTrackWave(gx);
+                          _spawnBurst(x: gx, y: gy, count: 8);
+                          _spawnCallout(x: gx + 14, y: 28, text: '${distKm}K!');
                         }
                       },
                     ),
@@ -390,9 +556,18 @@ class _EventsRaceStage3DPainter extends CustomPainter {
   final double buddyBX;
   final Offset? ripplePos;
   final double rippleProgress;
+  final bool trackWaveActive;
+  final double trackWaveProgress;
+  final double trackWaveOriginX;
+  final double trackFlex;
+  final double trackFlexPhase;
+  final double trackFlexX;
+  final bool isDragging;
   final List<_StageParticle> particles;
+  final List<_FootstepPulse> footsteps;
+  final List<_StageCallout> callouts;
   final Map<int, double> lastGateX;
-  final void Function(double x, double y) onDistanceGateCrossed;
+  final void Function(double x, double y, int distKm) onDistanceGateCrossed;
 
   static const _distances = [3, 5, 10, 21, 42];
   static final List<TextPainter> _distPaintersLight = _distances
@@ -456,14 +631,219 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     required this.buddyBX,
     required this.ripplePos,
     required this.rippleProgress,
+    required this.trackWaveActive,
+    required this.trackWaveProgress,
+    required this.trackWaveOriginX,
+    required this.trackFlex,
+    required this.trackFlexPhase,
+    required this.trackFlexX,
+    required this.isDragging,
     required this.particles,
+    required this.footsteps,
+    required this.callouts,
     required this.lastGateX,
     required this.onDistanceGateCrossed,
   });
 
   double _arcOffset(double x, double w) {
     final norm = ((x / w) - 0.5) * 2.0; // -1..1
-    return (1.0 - norm * norm) * -2.6;
+    final arc = (1.0 - norm * norm) * -2.6;
+    if (trackFlex <= 0.005) return arc;
+    final dx = x - trackFlexX;
+    final falloff = math.exp(-(dx * dx) / (2 * 64.0 * 64.0));
+    final spring = math.cos(trackFlexPhase) * trackFlex * 5.2;
+    return arc + spring * falloff;
+  }
+
+  Path _buildTrackCurve(double baseY, double w) {
+    final p = Path();
+    const steps = 28;
+    for (var i = 0; i <= steps; i++) {
+      final x = (i / steps) * w;
+      final y = baseY + _arcOffset(x, w);
+      if (i == 0) {
+        p.moveTo(x, y);
+      } else {
+        p.lineTo(x, y);
+      }
+    }
+    return p;
+  }
+
+  void _drawUrbanSkyline(Canvas canvas, Size size, double trackTopY) {
+    final w = size.width;
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, w, trackTopY + 14));
+
+    const period = 204.0;
+    final shift = (trackScroll * 0.28) % period;
+
+    final towerFront = Paint()
+      ..color = dark ? const Color(0xFF1E222B) : const Color(0xFFDCE3EE);
+    final towerSide = Paint()
+      ..color = dark ? const Color(0xFF14171E) : const Color(0xFFC8D2E2);
+    final midFront = Paint()
+      ..color = dark ? const Color(0xFF272C38) : const Color(0xFFE7ECF4);
+    final midSide = Paint()
+      ..color = dark ? const Color(0xFF1B1F28) : const Color(0xFFD2DBE8);
+
+    final houseWall = Paint()
+      ..color = dark ? const Color(0xFF2A2F3B) : Colors.white;
+    final houseSide = Paint()
+      ..color = dark ? const Color(0xFF1E222C) : const Color(0xFFE2E8F0);
+    final houseOutline = Paint()
+      ..color = dark
+          ? Colors.white.withValues(alpha: 0.08)
+          : AppColors.ink.withValues(alpha: 0.10)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9;
+    final warmRoof = Paint()
+      ..color = dark
+          ? AppColors.primary.withValues(alpha: 0.58)
+          : AppColors.primary.withValues(alpha: 0.52);
+    final slateRoof = Paint()
+      ..color = dark ? const Color(0xFF475569) : const Color(0xFF64748B);
+    final doorPaint = Paint()
+      ..color = dark ? const Color(0xFF111318) : const Color(0xFF94A3B8);
+
+    final windowAlpha = (dark ? 0.62 : 0.72) + boost * 0.26;
+    final litWindow = Paint()
+      ..color = (dark ? const Color(0xFFFFD54F) : const Color(0xFFFBBF24))
+          .withValues(alpha: windowAlpha.clamp(0.0, 1.0));
+    final coolWindow = Paint()
+      ..color = (dark ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8))
+          .withValues(alpha: dark ? 0.35 + boost * 0.25 : 0.40);
+
+    final treeBack = Paint()
+      ..color = dark
+          ? const Color(0xFF065F46).withValues(alpha: 0.75)
+          : const Color(0xFF34D399).withValues(alpha: 0.45);
+    final treeFront = Paint()
+      ..color = dark
+          ? const Color(0xFF047857).withValues(alpha: 0.85)
+          : const Color(0xFF10B981).withValues(alpha: 0.52);
+
+    for (var x = -shift - period; x < w + period; x += period) {
+      // 1. Gedung perkantoran tinggi (belakang kiri)
+      final b1Base = trackTopY + _arcOffset((x + 22).clamp(0.0, w), w) + 2;
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(x + 8, b1Base - 42, 22, 42),
+          topLeft: const Radius.circular(3),
+          topRight: const Radius.circular(2),
+        ),
+        towerFront,
+      );
+      canvas.drawRect(Rect.fromLTWH(x + 30, b1Base - 39, 5, 39), towerSide);
+      // Antena gedung tinggi
+      canvas.drawLine(
+        Offset(x + 19, b1Base - 48),
+        Offset(x + 19, b1Base - 42),
+        Paint()
+          ..color = dark
+              ? Colors.white.withValues(alpha: 0.25)
+              : AppColors.ink.withValues(alpha: 0.22)
+          ..strokeWidth = 1.2,
+      );
+      for (var row = 0; row < 4; row++) {
+        for (var col = 0; col < 2; col++) {
+          canvas.drawRect(
+            Rect.fromLTWH(x + 12 + col * 8, b1Base - 36 + row * 7.5, 4.5, 4),
+            (row + col).isEven ? litWindow : coolWindow,
+          );
+        }
+      }
+
+      // 2. Rumah perkotaan 1 (atap pelana oranye)
+      final h1Base = trackTopY + _arcOffset((x + 52).clamp(0.0, w), w) + 2;
+      final h1Rect = Rect.fromLTWH(x + 41, h1Base - 16, 20, 16);
+      canvas.drawRect(h1Rect, houseWall);
+      canvas.drawRect(Rect.fromLTWH(x + 61, h1Base - 15, 4, 15), houseSide);
+      if (!dark) canvas.drawRect(h1Rect, houseOutline);
+      // Cerobong & atap segitiga
+      canvas.drawRect(Rect.fromLTWH(x + 54, h1Base - 25, 3.5, 6), slateRoof);
+      final roof1 = Path()
+        ..moveTo(x + 38.5, h1Base - 15.5)
+        ..lineTo(x + 51, h1Base - 25.5)
+        ..lineTo(x + 64.5, h1Base - 15.5)
+        ..close();
+      canvas.drawPath(roof1, warmRoof);
+      // Jendela & pintu rumah 1
+      canvas.drawRect(Rect.fromLTWH(x + 44.5, h1Base - 11.5, 5, 4.5), litWindow);
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(x + 52.5, h1Base - 9, 4.5, 9),
+          topLeft: const Radius.circular(1.5),
+          topRight: const Radius.circular(1.5),
+        ),
+        doorPaint,
+      );
+
+      // 3. Pohon taman kota di antara rumah & apartemen
+      final t1Base = trackTopY + _arcOffset((x + 74).clamp(0.0, w), w) + 2;
+      canvas.drawCircle(Offset(x + 73, t1Base - 10), 7.5, treeBack);
+      canvas.drawCircle(Offset(x + 79, t1Base - 7.5), 5.5, treeFront);
+
+      // 4. Gedung apartemen bertingkat (kanan tengah)
+      final b2Base = trackTopY + _arcOffset((x + 104).clamp(0.0, w), w) + 2;
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(x + 90, b2Base - 31, 20, 31),
+          topLeft: const Radius.circular(2.5),
+          topRight: const Radius.circular(2.5),
+        ),
+        midFront,
+      );
+      canvas.drawRect(Rect.fromLTWH(x + 110, b2Base - 28, 4.5, 28), midSide);
+      canvas.drawRect(Rect.fromLTWH(x + 93, b2Base - 35, 13, 4), towerSide);
+      for (var row = 0; row < 3; row++) {
+        for (var col = 0; col < 2; col++) {
+          canvas.drawRect(
+            Rect.fromLTWH(x + 94 + col * 7.5, b2Base - 26 + row * 7.5, 4.5, 4),
+            (row == 1 && col == 0) ? coolWindow : litWindow,
+          );
+        }
+      }
+
+      // 5. Menara modern ramping (belakang kanan)
+      final b3Base = trackTopY + _arcOffset((x + 132).clamp(0.0, w), w) + 2;
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(x + 122, b3Base - 38, 17, 38),
+          topLeft: const Radius.circular(2.5),
+          topRight: const Radius.circular(2.5),
+        ),
+        towerFront,
+      );
+      canvas.drawRect(Rect.fromLTWH(x + 139, b3Base - 35, 4.5, 35), towerSide);
+      for (var row = 0; row < 4; row++) {
+        canvas.drawRect(
+          Rect.fromLTWH(x + 125.5, b3Base - 33 + row * 7.2, 10, 3.2),
+          row.isOdd ? litWindow : coolWindow,
+        );
+      }
+
+      // 6. Rumah perkotaan 2 (atap slate) + pohon kecil
+      final h2Base = trackTopY + _arcOffset((x + 162).clamp(0.0, w), w) + 2;
+      final h2Rect = Rect.fromLTWH(x + 152, h2Base - 14.5, 18, 14.5);
+      canvas.drawRect(h2Rect, houseWall);
+      canvas.drawRect(Rect.fromLTWH(x + 170, h2Base - 13.5, 3.5, 13.5), houseSide);
+      if (!dark) canvas.drawRect(h2Rect, houseOutline);
+      final roof2 = Path()
+        ..moveTo(x + 149.5, h2Base - 14)
+        ..lineTo(x + 161, h2Base - 23)
+        ..lineTo(x + 173, h2Base - 14)
+        ..close();
+      canvas.drawPath(roof2, slateRoof);
+      canvas.drawRect(Rect.fromLTWH(x + 155, h2Base - 10, 4.5, 4), litWindow);
+      canvas.drawRect(Rect.fromLTWH(x + 162.5, h2Base - 8.5, 4, 8.5), doorPaint);
+
+      final t2Base = trackTopY + _arcOffset((x + 186).clamp(0.0, w), w) + 2;
+      canvas.drawCircle(Offset(x + 184, t2Base - 8.5), 6.5, treeBack);
+      canvas.drawCircle(Offset(x + 190, t2Base - 6.5), 5.0, treeFront);
+    }
+
+    canvas.restore();
   }
 
   @override
@@ -475,58 +855,186 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     const groundY = 96.0;
     const trackBottomY = 104.0;
 
-    // 1. Garis lintasan minimalis melengkung di atas latar halaman (tanpa blok warna)
-    final topBorder = Path()
-      ..moveTo(0, trackTopY + 1.5)
-      ..quadraticBezierTo(w * 0.5, trackTopY - 1.5, w, trackTopY + 1.5);
+    // 0. Latar rumah & gedung perkotaan paralaks di belakang lintasan
+    _drawUrbanSkyline(canvas, size, trackTopY);
+
+    final activeHighlight = (boost * 0.85 + (isDragging ? 0.45 : 0.0)).clamp(
+      0.0,
+      1.0,
+    );
+    final accentLineColor = dark ? const Color(0xFFFFE066) : AppColors.primary;
+
+    // 1. Pita lintasan transparan halus + garis melengkung elastis yang menonjol
+    final ribbonPath = Path();
+    const steps = 28;
+    for (var i = 0; i <= steps; i++) {
+      final x = (i / steps) * w;
+      final y = trackTopY + _arcOffset(x, w);
+      if (i == 0) {
+        ribbonPath.moveTo(x, y);
+      } else {
+        ribbonPath.lineTo(x, y);
+      }
+    }
+    for (var i = steps; i >= 0; i--) {
+      final x = (i / steps) * w;
+      final y = trackBottomY + _arcOffset(x, w);
+      ribbonPath.lineTo(x, y);
+    }
+    ribbonPath.close();
+
+    // Isi pita lintasan ringan & sorotan cahaya mengikuti pelari saat interaksi
+    canvas.drawPath(
+      ribbonPath,
+      Paint()
+        ..color = (dark ? Colors.white : AppColors.primary).withValues(
+          alpha: (dark ? 0.05 : 0.055) + activeHighlight * 0.11,
+        ),
+    );
+    if (activeHighlight > 0.05 || trackWaveActive) {
+      final focusX = trackWaveActive ? trackWaveOriginX : runnerX;
+      final spotRect = Rect.fromLTWH(
+        0,
+        trackTopY - 8,
+        w,
+        trackBottomY - trackTopY + 16,
+      );
+      canvas.drawPath(
+        ribbonPath,
+        Paint()
+          ..shader = RadialGradient(
+            center: Alignment((focusX / math.max(1.0, w)) * 2 - 1, 0),
+            radius: 0.75 + activeHighlight * 0.55,
+            colors: [
+              accentLineColor.withValues(
+                alpha: 0.28 * math.max(activeHighlight, 1 - trackWaveProgress),
+              ),
+              accentLineColor.withValues(alpha: 0.0),
+            ],
+          ).createShader(spotRect),
+      );
+    }
+
+    final topBorder = _buildTrackCurve(trackTopY, w);
+    final midLine = _buildTrackCurve(laneDividerY, w);
+    final bottomBorder = _buildTrackCurve(trackBottomY, w);
+
+    final topBaseColor = dark
+        ? Colors.white.withValues(alpha: 0.28)
+        : AppColors.ink.withValues(alpha: 0.20);
+    final bottomBaseColor = dark
+        ? Colors.white.withValues(alpha: 0.40)
+        : AppColors.ink.withValues(alpha: 0.28);
+
     canvas.drawPath(
       topBorder,
       Paint()
-        ..color = dark
-            ? Colors.white.withValues(alpha: 0.20)
-            : AppColors.ink.withValues(alpha: 0.13)
+        ..color = Color.lerp(
+          topBaseColor,
+          accentLineColor.withValues(alpha: 0.78),
+          activeHighlight,
+        )!
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
+        ..strokeWidth = 1.6 + activeHighlight * 1.4
         ..strokeCap = StrokeCap.round,
     );
 
-    final bottomBorder = Path()
-      ..moveTo(0, trackBottomY)
-      ..quadraticBezierTo(w * 0.5, trackBottomY - 3.0, w, trackBottomY);
     canvas.drawPath(
       bottomBorder,
       Paint()
-        ..color = dark
-            ? Colors.white.withValues(alpha: 0.30)
-            : AppColors.ink.withValues(alpha: 0.18)
+        ..color = Color.lerp(
+          bottomBaseColor,
+          accentLineColor.withValues(alpha: 0.92),
+          activeHighlight,
+        )!
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
+        ..strokeWidth = 2.1 + activeHighlight * 1.6
         ..strokeCap = StrokeCap.round,
     );
 
-    // Garis putus-putus pembagi jalur mengikuti lengkungan lintasan
+    // Gelombang energi menyapu sepanjang jalur lintasan saat ketuk / geser
+    if (trackWaveActive) {
+      final waveFade = (1.0 - trackWaveProgress).clamp(0.0, 1.0);
+      final waveRadius = 28.0 + trackWaveProgress * (w * 0.92);
+      final waveCenter = trackWaveOriginX.clamp(0.0, w);
+      final waveRect = Rect.fromLTWH(
+        0,
+        trackTopY - 8,
+        w,
+        trackBottomY - trackTopY + 16,
+      );
+      final waveShader = RadialGradient(
+        center: Alignment((waveCenter / math.max(1.0, w)) * 2 - 1, 0),
+        radius: (waveRadius / math.max(1.0, w)).clamp(0.08, 1.45),
+        colors: [
+          accentLineColor.withValues(alpha: 0.0),
+          accentLineColor.withValues(alpha: 0.95 * waveFade),
+          const Color(0xFFFFD54F).withValues(alpha: 0.80 * waveFade),
+          accentLineColor.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.55, 0.84, 1.0],
+      ).createShader(waveRect);
+
+      final wavePaint = Paint()
+        ..shader = waveShader
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.6 * waveFade + 1.4
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPath(topBorder, wavePaint);
+      canvas.drawPath(bottomBorder, wavePaint);
+      canvas.drawPath(midLine, wavePaint..strokeWidth = 2.6 * waveFade + 0.9);
+    }
+
+    // Garis putus-putus pembagi jalur mengikuti lengkungan & lenturan lintasan
     const dashPeriod = 34.0;
     final dashShift = trackScroll % dashPeriod;
     final dashPaint = Paint()
       ..color = (dark ? Colors.white : AppColors.primary).withValues(
-        alpha: (dark ? 0.36 : 0.34) + boost * 0.28,
+        alpha: (dark ? 0.44 : 0.46) + boost * 0.44 + (isDragging ? 0.16 : 0.0),
       )
-      ..strokeWidth = 1.7
+      ..strokeWidth = 2.0 + boost * 1.2
       ..strokeCap = StrokeCap.round;
     for (var x = -dashShift; x < w + dashPeriod; x += dashPeriod) {
       final startX = x.clamp(0.0, w);
-      final endX = (x + 17).clamp(0.0, w);
+      final endX = (x + 17 + boost * 8).clamp(0.0, w);
       if (endX <= startX) continue;
       final y1 = laneDividerY + _arcOffset(startX, w);
       final y2 = laneDividerY + _arcOffset(endX, w);
       canvas.drawLine(Offset(startX, y1), Offset(endX, y2), dashPaint);
     }
 
-    // Chevron arah lari minimalis di jalur depan
-    const boostPeriod = 200.0;
+    // Garis kecepatan di permukaan jalan saat boost / geser
+    if (activeHighlight > 0.12) {
+      const roadStreakPeriod = 72.0;
+      final streakShift = (trackScroll * 1.65) % roadStreakPeriod;
+      final streakPaint = Paint()
+        ..color = accentLineColor.withValues(alpha: 0.30 * activeHighlight)
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round;
+      for (var sx = -streakShift;
+          sx < w + roadStreakPeriod;
+          sx += roadStreakPeriod) {
+        final x1 = sx.clamp(0.0, w);
+        final x2 = (sx + 24 + boost * 16).clamp(0.0, w);
+        if (x2 <= x1) continue;
+        canvas.drawLine(
+          Offset(x1, lane2GroundY - 2 + _arcOffset(x1, w)),
+          Offset(x2, lane2GroundY - 2 + _arcOffset(x2, w)),
+          streakPaint,
+        );
+        canvas.drawLine(
+          Offset(x1, groundY - 4 + _arcOffset(x1, w)),
+          Offset(x2, groundY - 4 + _arcOffset(x2, w)),
+          streakPaint,
+        );
+      }
+    }
+
+    // Chevron arah lari di jalur depan
+    const boostPeriod = 175.0;
     final boostShift = trackScroll % boostPeriod;
     for (var bx = -boostShift; bx < w + boostPeriod; bx += boostPeriod) {
-      if (bx < -20 || bx > w + 10) continue;
+      if (bx < -24 || bx > w + 10) continue;
       _drawBoostChevron(
         canvas,
         bx,
@@ -534,7 +1042,22 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       );
     }
 
-    // 2. Penanda jarak 3K–42K minimalis di tepi lintasan
+    // Riak langkah kaki langsung di permukaan jalan
+    for (final f in footsteps) {
+      final fade = (1.0 - f.progress).clamp(0.0, 1.0);
+      final fy = f.y + _arcOffset(f.x, w);
+      final rx = (8.0 + f.progress * 18.0) * f.strength;
+      final ry = (2.4 + f.progress * 4.5) * f.strength;
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(f.x, fy), width: rx * 2, height: ry * 2),
+        Paint()
+          ..color = accentLineColor.withValues(alpha: fade * 0.42 * f.strength)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4 * fade + 0.6,
+      );
+    }
+
+    // 2. Penanda jarak 3K–42K di tepi lintasan
     final loopSpan = math.max(w + 170.0, 560.0);
     final slotGap = loopSpan / _distances.length;
     for (var i = 0; i < _distances.length; i++) {
@@ -546,14 +1069,14 @@ class _EventsRaceStage3DPainter extends CustomPainter {
           prevX > runnerX &&
           x <= runnerX &&
           prevX - x < 90) {
-        onDistanceGateCrossed(x, trackTopY);
+        onDistanceGateCrossed(x, trackTopY, _distances[i]);
       }
       if (x < -40 || x > w + 30) continue;
 
       final nearRunner = (x - runnerX).abs() < 30;
-      final gateBaseY = trackTopY + _arcOffset(x, w) * 0.6;
+      final gateBaseY = trackTopY + _arcOffset(x, w);
 
-      // Tiang penanda jarak tipis
+      // Tiang penanda jarak
       canvas.drawLine(
         Offset(x, gateBaseY - 17),
         Offset(x, gateBaseY + 1),
@@ -561,12 +1084,12 @@ class _EventsRaceStage3DPainter extends CustomPainter {
           ..color = nearRunner
               ? AppColors.primary
               : (dark
-                  ? Colors.white.withValues(alpha: 0.36)
-                  : AppColors.ink.withValues(alpha: 0.24))
-          ..strokeWidth = nearRunner ? 2.0 : 1.4
+                  ? Colors.white.withValues(alpha: 0.42)
+                  : AppColors.ink.withValues(alpha: 0.28))
+          ..strokeWidth = nearRunner ? 2.1 : 1.5
           ..strokeCap = StrokeCap.round,
       );
-      // Kartu penanda jarak 3K–42K ringan
+      // Kartu penanda jarak 3K–42K
       final badgeRect = Rect.fromLTWH(x + 3, gateBaseY - 21, 24, 14);
       final badgeRRect = RRect.fromRectAndRadius(
         badgeRect,
@@ -599,18 +1122,30 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       _drawCameraFlash(canvas, flashOrigin, flash);
     }
 
-    // 4. Riak sentuhan
+    // 4. Riak kejut ganda saat ketuk / mendarat
     if (ripplePos != null) {
-      final r = 10.0 + rippleProgress * 46.0;
+      final r1 = 12.0 + rippleProgress * 62.0;
+      final rippleColor = dark ? const Color(0xFFFFE066) : AppColors.primary;
       canvas.drawCircle(
         ripplePos!,
-        r,
+        r1,
         Paint()
-          ..color = (dark ? const Color(0xFFFFE066) : AppColors.primary)
-              .withValues(alpha: (1 - rippleProgress) * 0.48)
+          ..color = rippleColor.withValues(alpha: (1 - rippleProgress) * 0.72)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.4,
+          ..strokeWidth = (1 - rippleProgress) * 2.6 + 1.2,
       );
+      if (rippleProgress > 0.14) {
+        final p2 = ((rippleProgress - 0.14) / 0.86).clamp(0.0, 1.0);
+        final r2 = 8.0 + p2 * 44.0;
+        canvas.drawCircle(
+          ripplePos!,
+          r2,
+          Paint()
+            ..color = const Color(0xFFFFD54F).withValues(alpha: (1 - p2) * 0.55)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8,
+        );
+      }
     }
 
     // 5. Pelari rombongan di jalur belakang
@@ -645,43 +1180,75 @@ class _EventsRaceStage3DPainter extends CustomPainter {
         Paint()..color = p.color.withValues(alpha: alpha * 0.92),
       );
     }
+
+    // 8. Teks callout interaktif (SPRINT!, SALIP!, 5K!, dll)
+    for (final c in callouts) {
+      final alpha = (c.life / c.maxLife).clamp(0.0, 1.0);
+      final textColor = dark ? AppColors.ink : Colors.white;
+      final tp = TextPainter(
+        text: TextSpan(
+          text: c.text,
+          style: TextStyle(
+            color: textColor.withValues(alpha: alpha),
+            fontSize: 9.5,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.3,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final pillRect = Rect.fromCenter(
+        center: Offset(c.x, c.y),
+        width: tp.width + 12,
+        height: tp.height + 6,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(pillRect, const Radius.circular(8)),
+        Paint()..color = c.color.withValues(alpha: alpha * 0.92),
+      );
+      tp.paint(canvas, Offset(c.x - tp.width / 2, c.y - tp.height / 2));
+    }
   }
 
   void _drawBoostChevron(Canvas canvas, double x, double cy) {
+    final activeBoost = boost > 0.1 || isDragging;
     final p = Paint()
       ..color = (dark ? const Color(0xFFFFE066) : AppColors.primary).withValues(
-        alpha: (dark ? 0.36 : 0.28) + boost * 0.30,
+        alpha: (dark ? 0.44 : 0.40) + boost * 0.52 + (isDragging ? 0.18 : 0.0),
       )
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
+      ..strokeWidth = activeBoost ? 2.2 : 1.7
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    for (var i = 0; i < 3; i++) {
+    final count = boost > 0.25 ? 4 : 3;
+    for (var i = 0; i < count; i++) {
       final ox = x + i * 6.5;
+      final size = activeBoost ? 4.3 : 3.6;
       final path = Path()
-        ..moveTo(ox, cy - 3.5)
-        ..lineTo(ox + 3.8, cy)
-        ..lineTo(ox, cy + 3.5);
+        ..moveTo(ox, cy - size)
+        ..lineTo(ox + size + 0.4, cy)
+        ..lineTo(ox, cy + size);
       canvas.drawPath(path, p);
     }
   }
 
   void _drawCameraFlash(Canvas canvas, Offset center, double intensity) {
-    final r = 10.0 + (1 - intensity) * 18.0;
+    final r = 13.0 + (1 - intensity) * 26.0;
     canvas.drawCircle(
       center,
       r,
       Paint()
         ..color = (dark ? Colors.white : AppColors.primary).withValues(
-          alpha: intensity * (dark ? 0.28 : 0.16),
+          alpha: intensity * (dark ? 0.34 : 0.22),
         ),
     );
     final starPaint = Paint()
       ..color = (dark ? const Color(0xFFFFF59D) : const Color(0xFFF59E0B))
-          .withValues(alpha: intensity * 0.88)
-      ..strokeWidth = 1.8
+          .withValues(alpha: intensity * 0.95)
+      ..strokeWidth = 2.1
       ..strokeCap = StrokeCap.round;
-    final ray = 7.0 + intensity * 8.0;
+    final ray = 9.0 + intensity * 12.0;
+    final diag = ray * 0.62;
     canvas.drawLine(
       Offset(center.dx - ray, center.dy),
       Offset(center.dx + ray, center.dy),
@@ -690,6 +1257,16 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     canvas.drawLine(
       Offset(center.dx, center.dy - ray),
       Offset(center.dx, center.dy + ray),
+      starPaint,
+    );
+    canvas.drawLine(
+      Offset(center.dx - diag, center.dy - diag),
+      Offset(center.dx + diag, center.dy + diag),
+      starPaint..strokeWidth = 1.4,
+    );
+    canvas.drawLine(
+      Offset(center.dx - diag, center.dy + diag),
+      Offset(center.dx + diag, center.dy - diag),
       starPaint,
     );
   }
@@ -835,13 +1412,26 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     final backShoeColor =
         dark ? const Color(0xFFE0B84C) : const Color(0xFFD97706);
 
-    if (boost > 0.1 || lean > 0.30) {
+    if (boost > 0.08 || lean > 0.29 || isDragging) {
+      final auraAlpha = (dark ? 0.16 : 0.12) + boost * 0.20;
       canvas.drawCircle(
         Offset(rx, hipY - 9),
-        26 + boost * 13,
+        28 + boost * 16,
         Paint()
           ..color = (dark ? const Color(0xFFFFE066) : AppColors.primary)
-              .withValues(alpha: (dark ? 0.14 : 0.10) + boost * 0.16),
+              .withValues(alpha: auraAlpha),
+      );
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset(rx - 4, hipY - 8), radius: 22 + boost * 10),
+        math.pi * 0.65,
+        math.pi * 0.70,
+        false,
+        Paint()
+          ..color = (dark ? const Color(0xFFFFE066) : AppColors.primary)
+              .withValues(alpha: 0.28 + boost * 0.42)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round,
       );
     }
 
