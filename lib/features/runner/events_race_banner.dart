@@ -27,17 +27,15 @@ class _StageParticle {
   }) : life = maxLife;
 }
 
-/// Panggung animasi lari 3D interaktif yang menyatu dan menggantung di tepi
-/// bawah header halaman Events (`EventsTab`).
+/// Panggung animasi lari interaktif dengan garis lintasan minimalis melengkung
+/// di bawah header halaman Events (`EventsTab`) tanpa blok warna jalan.
 ///
 /// Menggabungkan:
-/// - **Kedalaman 3D perspektif**: efek miring 3D (`Matrix4` perspective) saat
-///   disentuh/digeser, jalur lintasan perspektif bertepi timbul, gedung 3D
-///   berbayang sisi, serta bayangan melayang berlapis di bawah panggung.
-/// - **Transisi menyatu dengan header**: bagian atas panggung semi-transparan
-///   sehingga gradien dan kilau header terus mengalir di belakang pelari.
+/// - **Garis lintasan minimalis**: garis jalur melengkung halus, garis putus-putus
+///   pembagi jalur, penanda jarak `3K–42K`, dan efek miring 3D (`Matrix4`) saat
+///   disentuh/digeser tanpa blok warna tambahan di bawah header.
 /// - **Interaktif langsung**: ketuk untuk lompat & *sprint boost* dengan kilatan
-///   kamera fotografer; geser horizontal untuk mengarahkan pelari dan memiringkan
+///   cahaya; geser horizontal untuk mengarahkan pelari dan memiringkan
 ///   panggung secara 3D.
 class EventsRaceStage extends StatefulWidget {
   final String? selectedCity;
@@ -262,9 +260,11 @@ class _EventsRaceStageState extends State<EventsRaceStage>
           maxLife: 0.48 + _rng.nextDouble() * 0.34,
           radius: 1.7 + _rng.nextDouble() * 2.1,
           color: switch (i % 3) {
-            0 => Colors.white,
-            1 => const Color(0xFFFFE066),
-            _ => const Color(0xFF99F6E4),
+            0 => widget.dark ? Colors.white : AppColors.primary,
+            1 =>
+              widget.dark ? const Color(0xFFFFE066) : const Color(0xFFF59E0B),
+            _ =>
+              widget.dark ? const Color(0xFF99F6E4) : const Color(0xFF0D9488),
           },
         ),
       );
@@ -333,80 +333,36 @@ class _EventsRaceStageState extends State<EventsRaceStage>
                 onHorizontalDragEnd: _handleDragEnd,
                 child: SizedBox(
                   width: double.infinity,
-                  height: 116,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // Bayangan 3D hanya di bagian bawah dek lintasan yang menggantung
-                      Positioned(
-                        left: 4,
-                        right: 4,
-                        top: 58,
-                        bottom: 0,
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(22),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: widget.dark ? 0.45 : 0.18,
-                                  ),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                                BoxShadow(
-                                  color: (widget.dark
-                                          ? Colors.black
-                                          : AppColors.primary)
-                                      .withValues(
-                                        alpha: widget.dark ? 0.58 : 0.34,
-                                      ),
-                                  blurRadius: 24,
-                                  spreadRadius: -3,
-                                  offset: const Offset(0, 14),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _EventsRaceStage3DPainter(
-                            dark: widget.dark,
-                            trackScroll: _trackScroll,
-                            horizonPhase: _horizonPhase,
-                            heroStride: _heroStride,
-                            buddyAStride: _buddyAStride,
-                            buddyBStride: _buddyBStride,
-                            lean: _currentLean,
-                            boost: _boost,
-                            flash: _flash,
-                            flashOrigin: _flashOrigin,
-                            jumpHeight: _isJumping
-                                ? math.sin(_jumpPhase * math.pi) * 23.0
-                                : 0.0,
-                            runnerX: _runnerX(constraints.maxWidth),
-                            buddyAX:
-                                _runnerX(constraints.maxWidth) + _buddyARelX,
-                            buddyBX:
-                                _runnerX(constraints.maxWidth) + _buddyBRelX,
-                            ripplePos: _ripplePos,
-                            rippleProgress: _rippleProgress,
-                            particles: _particles,
-                            lastGateX: _lastGateX,
-                            onCameraGateCrossed: (gx, gy) {
-                              if (!_animationsDisabled) {
-                                _flash = math.max(_flash, 0.85);
-                                _flashOrigin = Offset(gx + 10, gy - 14);
-                                _spawnBurst(x: gx, y: gy, count: 6);
-                              }
-                            },
-                          ),
-                        ),
-                      ),
-                    ],
+                  height: 112,
+                  child: CustomPaint(
+                    painter: _EventsRaceStage3DPainter(
+                      dark: widget.dark,
+                      trackScroll: _trackScroll,
+                      heroStride: _heroStride,
+                      buddyAStride: _buddyAStride,
+                      buddyBStride: _buddyBStride,
+                      lean: _currentLean,
+                      boost: _boost,
+                      flash: _flash,
+                      flashOrigin: _flashOrigin,
+                      jumpHeight: _isJumping
+                          ? math.sin(_jumpPhase * math.pi) * 16.0
+                          : 0.0,
+                      runnerX: _runnerX(constraints.maxWidth),
+                      buddyAX: _runnerX(constraints.maxWidth) + _buddyARelX,
+                      buddyBX: _runnerX(constraints.maxWidth) + _buddyBRelX,
+                      ripplePos: _ripplePos,
+                      rippleProgress: _rippleProgress,
+                      particles: _particles,
+                      lastGateX: _lastGateX,
+                      onDistanceGateCrossed: (gx, gy) {
+                        if (!_animationsDisabled) {
+                          _flash = math.max(_flash, 0.78);
+                          _flashOrigin = Offset(gx + 10, gy - 14);
+                          _spawnBurst(x: gx, y: gy, count: 5);
+                        }
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -421,7 +377,6 @@ class _EventsRaceStageState extends State<EventsRaceStage>
 class _EventsRaceStage3DPainter extends CustomPainter {
   final bool dark;
   final double trackScroll;
-  final double horizonPhase;
   final double heroStride;
   final double buddyAStride;
   final double buddyBStride;
@@ -437,19 +392,35 @@ class _EventsRaceStage3DPainter extends CustomPainter {
   final double rippleProgress;
   final List<_StageParticle> particles;
   final Map<int, double> lastGateX;
-  final void Function(double x, double y) onCameraGateCrossed;
+  final void Function(double x, double y) onDistanceGateCrossed;
 
   static const _distances = [3, 5, 10, 21, 42];
-  static final List<TextPainter> _distPainters = _distances
+  static final List<TextPainter> _distPaintersLight = _distances
+      .map(
+        (d) => TextPainter(
+          text: TextSpan(
+            text: '${d}K',
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 9.0,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.2,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+      )
+      .toList(growable: false);
+  static final List<TextPainter> _distPaintersLightText = _distances
       .map(
         (d) => TextPainter(
           text: TextSpan(
             text: '${d}K',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.92),
-              fontSize: 9.5,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.3,
+              color: Colors.white.withValues(alpha: 0.95),
+              fontSize: 9.0,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.2,
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -472,7 +443,6 @@ class _EventsRaceStage3DPainter extends CustomPainter {
   const _EventsRaceStage3DPainter({
     required this.dark,
     required this.trackScroll,
-    required this.horizonPhase,
     required this.heroStride,
     required this.buddyAStride,
     required this.buddyBStride,
@@ -488,117 +458,83 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     required this.rippleProgress,
     required this.particles,
     required this.lastGateX,
-    required this.onCameraGateCrossed,
+    required this.onDistanceGateCrossed,
   });
+
+  double _arcOffset(double x, double w) {
+    final norm = ((x / w) - 0.5) * 2.0; // -1..1
+    return (1.0 - norm * norm) * -2.6;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
-    const trackTopY = 58.0;
-    const lane2GroundY = 74.0;
-    const laneDividerY = 81.0;
-    const groundY = 99.0;
-    const trackBottomY = 107.0;
+    const trackTopY = 54.0;
+    const lane2GroundY = 70.0;
+    const laneDividerY = 78.0;
+    const groundY = 96.0;
+    const trackBottomY = 104.0;
 
-    // 1. Siluet 3D kota & taman menyatu di atas latar header (tanpa garis batas atas)
-    _draw3DEventHorizon(canvas, w, trackTopY);
-
-    // 2. Dek lintasan 3D menggantung (berbentuk kartu lengkung hanya di bagian dek)
-    final deckRect = Rect.fromLTRB(0, trackTopY, w, size.height);
-    final deckRRect = RRect.fromRectAndCorners(
-      deckRect,
-      topLeft: const Radius.circular(14),
-      topRight: const Radius.circular(14),
-      bottomLeft: const Radius.circular(22),
-      bottomRight: const Radius.circular(22),
-    );
-    canvas.save();
-    canvas.clipRRect(deckRRect);
-
-    // Dasar dek lintasan 3D
-    canvas.drawRect(
-      deckRect,
+    // 1. Garis lintasan minimalis melengkung di atas latar halaman (tanpa blok warna)
+    final topBorder = Path()
+      ..moveTo(0, trackTopY + 1.5)
+      ..quadraticBezierTo(w * 0.5, trackTopY - 1.5, w, trackTopY + 1.5);
+    canvas.drawPath(
+      topBorder,
       Paint()
-        ..shader = LinearGradient(
-          colors: dark
-              ? const [Color(0xE87A3B0E), Color(0xF54A2206)]
-              : const [Color(0xECF25E18), Color(0xF7B83206)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ).createShader(deckRect),
+        ..color = dark
+            ? Colors.white.withValues(alpha: 0.20)
+            : AppColors.ink.withValues(alpha: 0.13)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round,
     );
 
-    final trackRect = Rect.fromLTRB(0, trackTopY, w, trackBottomY);
-    canvas.drawRect(
-      trackRect,
+    final bottomBorder = Path()
+      ..moveTo(0, trackBottomY)
+      ..quadraticBezierTo(w * 0.5, trackBottomY - 3.0, w, trackBottomY);
+    canvas.drawPath(
+      bottomBorder,
       Paint()
-        ..shader = LinearGradient(
-          colors: [
-            const Color(0x20000000),
-            const Color(0x38000000),
-            const Color(0x4E000000),
-          ],
-          stops: const [0.0, 0.5, 1.0],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ).createShader(trackRect),
+        ..color = dark
+            ? Colors.white.withValues(alpha: 0.30)
+            : AppColors.ink.withValues(alpha: 0.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..strokeCap = StrokeCap.round,
     );
 
-    // Garis kisi perspektif 3D miring menuju titik lenyap di cakrawala
-    final centerX = w * 0.5;
-    const gridPeriod = 46.0;
-    final gridShift = trackScroll % gridPeriod;
-    final gridPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.12)
-      ..strokeWidth = 1.1;
-    for (var x = -gridShift - 60; x < w + gridPeriod + 60; x += gridPeriod) {
-      final topX = centerX + (x - centerX) * 0.72;
-      canvas.drawLine(Offset(topX, trackTopY), Offset(x, trackBottomY), gridPaint);
-    }
-
-    // Bibir lintasan 3D timbul di bagian bawah dek
-    canvas.drawLine(
-      Offset(0, trackTopY + 0.5),
-      Offset(w, trackTopY + 0.5),
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.30)
-        ..strokeWidth = 1.2,
-    );
-    canvas.drawLine(
-      Offset(0, trackBottomY),
-      Offset(w, trackBottomY),
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.74)
-        ..strokeWidth = 2.0,
-    );
-    canvas.drawRect(
-      Rect.fromLTRB(0, trackBottomY + 1, w, size.height),
-      Paint()..color = Colors.black.withValues(alpha: 0.34),
-    );
-
-    // Garis putus-putus pembagi jalur & chevron boost
+    // Garis putus-putus pembagi jalur mengikuti lengkungan lintasan
     const dashPeriod = 34.0;
     final dashShift = trackScroll % dashPeriod;
     final dashPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.50 + boost * 0.25)
+      ..color = (dark ? Colors.white : AppColors.primary).withValues(
+        alpha: (dark ? 0.36 : 0.34) + boost * 0.28,
+      )
       ..strokeWidth = 1.7
       ..strokeCap = StrokeCap.round;
     for (var x = -dashShift; x < w + dashPeriod; x += dashPeriod) {
-      canvas.drawLine(
-        Offset(x, laneDividerY),
-        Offset(x + 17, laneDividerY),
-        dashPaint,
+      final startX = x.clamp(0.0, w);
+      final endX = (x + 17).clamp(0.0, w);
+      if (endX <= startX) continue;
+      final y1 = laneDividerY + _arcOffset(startX, w);
+      final y2 = laneDividerY + _arcOffset(endX, w);
+      canvas.drawLine(Offset(startX, y1), Offset(endX, y2), dashPaint);
+    }
+
+    // Chevron arah lari minimalis di jalur depan
+    const boostPeriod = 200.0;
+    final boostShift = trackScroll % boostPeriod;
+    for (var bx = -boostShift; bx < w + boostPeriod; bx += boostPeriod) {
+      if (bx < -20 || bx > w + 10) continue;
+      _drawBoostChevron(
+        canvas,
+        bx,
+        (laneDividerY + trackBottomY) / 2 + _arcOffset(bx, w),
       );
     }
 
-    const boostPeriod = 210.0;
-    final boostShift = trackScroll % boostPeriod;
-    for (var bx = -boostShift; bx < w + boostPeriod; bx += boostPeriod) {
-      _drawBoostChevron(canvas, bx, (laneDividerY + trackBottomY) / 2);
-    }
-    canvas.restore();
-
-    // 5. Gerbang jarak 3D (dengan tiang berbayang) + spot kamera fotografer
+    // 2. Penanda jarak 3K–42K minimalis di tepi lintasan
     final loopSpan = math.max(w + 170.0, 560.0);
     final slotGap = loopSpan / _distances.length;
     for (var i = 0; i < _distances.length; i++) {
@@ -606,98 +542,101 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       final x = rawX - 40;
       final prevX = lastGateX[i];
       lastGateX[i] = x;
-      if (i.isEven &&
-          prevX != null &&
+      if (prevX != null &&
           prevX > runnerX &&
           x <= runnerX &&
           prevX - x < 90) {
-        onCameraGateCrossed(x, trackTopY);
+        onDistanceGateCrossed(x, trackTopY);
       }
       if (x < -40 || x > w + 30) continue;
 
       final nearRunner = (x - runnerX).abs() < 30;
-      // Bayangan tiang di atas lintasan untuk kesan 3D
+      final gateBaseY = trackTopY + _arcOffset(x, w) * 0.6;
+
+      // Tiang penanda jarak tipis
       canvas.drawLine(
-        Offset(x, trackTopY),
-        Offset(x - 5, trackTopY + 7),
+        Offset(x, gateBaseY - 17),
+        Offset(x, gateBaseY + 1),
         Paint()
-          ..color = Colors.black.withValues(alpha: 0.22)
-          ..strokeWidth = 2.0
+          ..color = nearRunner
+              ? AppColors.primary
+              : (dark
+                  ? Colors.white.withValues(alpha: 0.36)
+                  : AppColors.ink.withValues(alpha: 0.24))
+          ..strokeWidth = nearRunner ? 2.0 : 1.4
           ..strokeCap = StrokeCap.round,
       );
-      canvas.drawLine(
-        Offset(x, trackTopY - 16),
-        Offset(x, trackTopY),
-        Paint()
-          ..color = nearRunner
-              ? const Color(0xFFFFE066)
-              : Colors.white.withValues(alpha: 0.62)
-          ..strokeWidth = nearRunner ? 2.4 : 1.6,
-      );
-      // Kartu jarak 3D (bayangan + permukaan)
-      final badgeRect = Rect.fromLTWH(x + 3, trackTopY - 20, 24, 14);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(badgeRect.shift(const Offset(1.5, 2)), const Radius.circular(5)),
-        Paint()..color = Colors.black.withValues(alpha: 0.25),
+      // Kartu penanda jarak 3K–42K ringan
+      final badgeRect = Rect.fromLTWH(x + 3, gateBaseY - 21, 24, 14);
+      final badgeRRect = RRect.fromRectAndRadius(
+        badgeRect,
+        const Radius.circular(5),
       );
       canvas.drawRRect(
-        RRect.fromRectAndRadius(badgeRect, const Radius.circular(5)),
+        badgeRRect,
         Paint()
           ..color = nearRunner
-              ? const Color(0xFFFFD54F).withValues(alpha: 0.45)
-              : Colors.black.withValues(alpha: 0.30),
+              ? AppColors.primary
+              : (dark ? AppColors.darkSurface : Colors.white),
       );
-      _distPainters[i].paint(canvas, Offset(x + 6, trackTopY - 18.5));
-
-      if (i.isEven) {
-        _drawTracksideCamera(canvas, x - 9, trackTopY, nearRunner);
+      if (!nearRunner) {
+        canvas.drawRRect(
+          badgeRRect,
+          Paint()
+            ..color = dark ? AppColors.darkLine : AppColors.line
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.0,
+        );
       }
+      final painter = (nearRunner || dark)
+          ? _distPaintersLightText[i]
+          : _distPaintersLight[i];
+      painter.paint(canvas, Offset(x + 6.5, gateBaseY - 19.5));
     }
 
-    // 6. Kilatan kamera fotografer
+    // 3. Kilatan cahaya
     if (flash > 0.05) {
       _drawCameraFlash(canvas, flashOrigin, flash);
     }
 
-    // 7. Riak sentuhan
+    // 4. Riak sentuhan
     if (ripplePos != null) {
       final r = 10.0 + rippleProgress * 46.0;
       canvas.drawCircle(
         ripplePos!,
         r,
         Paint()
-          ..color = const Color(
-            0xFFFFE066,
-          ).withValues(alpha: (1 - rippleProgress) * 0.58)
+          ..color = (dark ? const Color(0xFFFFE066) : AppColors.primary)
+              .withValues(alpha: (1 - rippleProgress) * 0.48)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5,
+          ..strokeWidth = 2.4,
       );
     }
 
-    // 8. Pelari rombongan di jalur belakang (skala lebih kecil untuk kedalaman 3D)
+    // 5. Pelari rombongan di jalur belakang
     if (buddyBX > -30 && buddyBX < w + 30) {
       _drawPackRunner(
         canvas,
         buddyBX,
-        lane2GroundY,
+        lane2GroundY + _arcOffset(buddyBX, w),
         buddyBStride,
-        const Color(0xFF99F6E4),
+        dark ? const Color(0xFF99F6E4) : const Color(0xFF0D9488),
       );
     }
     if (buddyAX > -30 && buddyAX < w + 30) {
       _drawPackRunner(
         canvas,
         buddyAX,
-        lane2GroundY,
+        lane2GroundY + _arcOffset(buddyAX, w),
         buddyAStride,
-        const Color(0xFFFFE082),
+        dark ? const Color(0xFFFFE082) : const Color(0xFF0284C7),
       );
     }
 
-    // 9. Pelari utama 3D di jalur depan
-    _drawHeroRunner(canvas, runnerX, groundY);
+    // 6. Pelari utama 3D di jalur depan
+    _drawHeroRunner(canvas, runnerX, groundY + _arcOffset(runnerX, w));
 
-    // 10. Partikel percikan
+    // 7. Partikel percikan
     for (final p in particles) {
       final alpha = (p.life / p.maxLife).clamp(0.0, 1.0);
       canvas.drawCircle(
@@ -708,99 +647,23 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     }
   }
 
-  void _draw3DEventHorizon(Canvas canvas, double w, double trackTopY) {
-    // Bukit cakrawala lembut menyatu langsung ke latar header
-    final hillPath = Path()..moveTo(0, trackTopY);
-    for (var i = 0; i <= 26; i++) {
-      final t = i / 26;
-      final x = t * w;
-      final y =
-          trackTopY -
-          12 -
-          math.sin(t * 2.5 * 2 * math.pi + horizonPhase * 0.5) * 7.0;
-      hillPath.lineTo(x, y);
+  void _drawBoostChevron(Canvas canvas, double x, double cy) {
+    final p = Paint()
+      ..color = (dark ? const Color(0xFFFFE066) : AppColors.primary).withValues(
+        alpha: (dark ? 0.36 : 0.28) + boost * 0.30,
+      )
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (var i = 0; i < 3; i++) {
+      final ox = x + i * 6.5;
+      final path = Path()
+        ..moveTo(ox, cy - 3.5)
+        ..lineTo(ox + 3.8, cy)
+        ..lineTo(ox, cy + 3.5);
+      canvas.drawPath(path, p);
     }
-    hillPath
-      ..lineTo(w, trackTopY)
-      ..close();
-    canvas.drawPath(
-      hillPath,
-      Paint()..color = Colors.white.withValues(alpha: 0.09),
-    );
-
-    // Gedung & pohon taman dengan sisi berbayang 3D (muka depan terang, sisi samping redup)
-    const period = 132.0;
-    final shift = (trackScroll * 0.22) % period;
-    final frontPaint = Paint()..color = Colors.white.withValues(alpha: 0.14);
-    final sidePaint = Paint()..color = Colors.black.withValues(alpha: 0.09);
-    for (var x = -shift; x < w + period; x += period) {
-      // Gedung 1 + sisi 3D kanan
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(x + 10, trackTopY - 24, 15, 24),
-          topLeft: const Radius.circular(3),
-        ),
-        frontPaint,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(x + 25, trackTopY - 22, 4, 22),
-          topRight: const Radius.circular(2),
-        ),
-        sidePaint,
-      );
-
-      // Gedung 2 + sisi 3D kanan
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(x + 36, trackTopY - 34, 18, 34),
-          topLeft: const Radius.circular(3),
-        ),
-        frontPaint,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(x + 54, trackTopY - 31, 5, 31),
-          topRight: const Radius.circular(2),
-        ),
-        sidePaint,
-      );
-
-      // Pohon taman dengan highlight & bayangan bawah
-      canvas.drawCircle(Offset(x + 82, trackTopY - 13), 8.5, frontPaint);
-      canvas.drawCircle(Offset(x + 84, trackTopY - 11), 6.5, sidePaint);
-      canvas.drawCircle(Offset(x + 96, trackTopY - 10), 6.5, frontPaint);
-    }
-  }
-
-  void _drawTracksideCamera(
-    Canvas canvas,
-    double cx,
-    double groundY,
-    bool highlight,
-  ) {
-    final c = Colors.white.withValues(alpha: highlight ? 0.88 : 0.48);
-    canvas.drawLine(
-      Offset(cx, groundY - 8),
-      Offset(cx - 3, groundY),
-      Paint()
-        ..color = c
-        ..strokeWidth = 1.2,
-    );
-    canvas.drawLine(
-      Offset(cx, groundY - 8),
-      Offset(cx + 3, groundY),
-      Paint()
-        ..color = c
-        ..strokeWidth = 1.2,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(cx, groundY - 10), width: 9, height: 6),
-        const Radius.circular(1.5),
-      ),
-      Paint()..color = c,
-    );
   }
 
   void _drawCameraFlash(Canvas canvas, Offset center, double intensity) {
@@ -808,10 +671,14 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       r,
-      Paint()..color = Colors.white.withValues(alpha: intensity * 0.28),
+      Paint()
+        ..color = (dark ? Colors.white : AppColors.primary).withValues(
+          alpha: intensity * (dark ? 0.28 : 0.16),
+        ),
     );
     final starPaint = Paint()
-      ..color = const Color(0xFFFFF59D).withValues(alpha: intensity * 0.88)
+      ..color = (dark ? const Color(0xFFFFF59D) : const Color(0xFFF59E0B))
+          .withValues(alpha: intensity * 0.88)
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round;
     final ray = 7.0 + intensity * 8.0;
@@ -825,23 +692,6 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       Offset(center.dx, center.dy + ray),
       starPaint,
     );
-  }
-
-  void _drawBoostChevron(Canvas canvas, double x, double cy) {
-    final p = Paint()
-      ..color = const Color(0xFFFFE066).withValues(alpha: 0.38 + boost * 0.30)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    for (var i = 0; i < 3; i++) {
-      final ox = x + i * 6.5;
-      final path = Path()
-        ..moveTo(ox, cy - 4)
-        ..lineTo(ox + 4, cy)
-        ..lineTo(ox, cy + 4);
-      canvas.drawPath(path, p);
-    }
   }
 
   void _drawPackRunner(
@@ -862,7 +712,7 @@ class _EventsRaceStage3DPainter extends CustomPainter {
         width: 18,
         height: 4.0,
       ),
-      Paint()..color = Colors.black.withValues(alpha: 0.20),
+      Paint()..color = Colors.black.withValues(alpha: 0.22),
     );
 
     final shoulder = Offset(
@@ -874,8 +724,8 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       shoulder.dy - 5.6 * math.cos(leanP * 0.7),
     );
 
-    final cBack = accentColor.withValues(alpha: 0.42);
-    final cFront = accentColor.withValues(alpha: 0.80);
+    final cBack = accentColor.withValues(alpha: dark ? 0.42 : 0.45);
+    final cFront = accentColor.withValues(alpha: dark ? 0.80 : 0.90);
     _drawPackLeg(canvas, hip, phase + math.pi, 10.2, cBack);
     _drawPackArm(canvas, shoulder, phase, 8.0, cBack);
     canvas.drawLine(
@@ -889,7 +739,10 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     canvas.drawCircle(
       head,
       4.0,
-      Paint()..color = Colors.white.withValues(alpha: 0.84),
+      Paint()
+        ..color = (dark ? Colors.white : const Color(0xFF334155)).withValues(
+          alpha: dark ? 0.84 : 0.88,
+        ),
     );
     _drawPackLeg(canvas, hip, phase, 10.2, cFront);
     _drawPackArm(canvas, shoulder, phase + math.pi, 8.0, cFront);
@@ -971,18 +824,28 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     final hipY = groundY - 34.5 + bounce - jumpHeight;
     final hip = Offset(rx, hipY);
 
+    final shortsColor = dark ? const Color(0xFF334155) : AppColors.ink;
+    final jerseyColor = dark ? Colors.white : AppColors.primary;
+    final headColor = dark ? Colors.white : const Color(0xFFF3C6A5);
+    final frontLimbColor = dark ? Colors.white : const Color(0xFFE9B38C);
+    final backLimbColor =
+        dark ? const Color(0xBDFFE3D6) : const Color(0xFFD1966E);
+    final frontShoeColor =
+        dark ? const Color(0xFFFFE066) : const Color(0xFFF59E0B);
+    final backShoeColor =
+        dark ? const Color(0xFFE0B84C) : const Color(0xFFD97706);
+
     if (boost > 0.1 || lean > 0.30) {
       canvas.drawCircle(
         Offset(rx, hipY - 9),
         26 + boost * 13,
         Paint()
-          ..color = const Color(
-            0xFFFFE066,
-          ).withValues(alpha: 0.14 + boost * 0.18),
+          ..color = (dark ? const Color(0xFFFFE066) : AppColors.primary)
+              .withValues(alpha: (dark ? 0.14 : 0.10) + boost * 0.16),
       );
     }
 
-    // Bayangan 3D perspektif lebih lembut & memanjang di atas lintasan
+    // Bayangan halus di bawah kaki pelari
     final heightFactor = (1.0 - jumpHeight / 30.0).clamp(0.32, 1.0);
     canvas.drawOval(
       Rect.fromCenter(
@@ -992,7 +855,7 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       ),
       Paint()
         ..color = Colors.black.withValues(
-          alpha: (0.30 + bounce * 0.02) * heightFactor,
+          alpha: (0.28 + bounce * 0.018) * heightFactor,
         ),
     );
 
@@ -1013,9 +876,11 @@ class _EventsRaceStage3DPainter extends CustomPainter {
         Offset(endX, y),
         Paint()
           ..color = (i == 1 && boost > 0.25
-                  ? const Color(0xFFFFE066)
-                  : Colors.white)
-              .withValues(alpha: (s.alpha + boost * 0.26) * flicker)
+                  ? (dark ? const Color(0xFFFFE066) : const Color(0xFFF59E0B))
+                  : (dark ? Colors.white : AppColors.primary))
+              .withValues(
+                alpha: (s.alpha * (dark ? 1.0 : 0.65) + boost * 0.24) * flicker,
+              )
           ..strokeWidth = 2.0 + boost * 0.7
           ..strokeCap = StrokeCap.round,
       );
@@ -1031,16 +896,15 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       shoulder.dy - 8.5 * math.cos(lean * 0.7),
     );
 
-    const backLimbColor = Color(0xBDFFE3D6);
-    const backShoeColor = Color(0xFFE0B84C);
     _drawHeroLeg(
       canvas,
       hip,
       heroStride + math.pi,
       backLimbColor,
       backShoeColor,
+      shortsColor,
     );
-    _drawHeroArm(canvas, shoulder, heroStride, backLimbColor, AppColors.ink);
+    _drawHeroArm(canvas, shoulder, heroStride, backLimbColor, shortsColor);
 
     final ribbonWave = math.sin(2 * heroStride) * (3.0 + boost * 2.0);
     final ribbonPath = Path()
@@ -1054,7 +918,7 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     canvas.drawPath(
       ribbonPath,
       Paint()
-        ..color = const Color(0xFFFFE066)
+        ..color = dark ? const Color(0xFFFFE066) : AppColors.primary
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.4
         ..strokeCap = StrokeCap.round,
@@ -1064,11 +928,11 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       hip,
       shoulder,
       Paint()
-        ..color = Colors.white
+        ..color = jerseyColor
         ..strokeWidth = 8.8
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawCircle(hip, 5.4, Paint()..color = AppColors.ink);
+    canvas.drawCircle(hip, 5.4, Paint()..color = shortsColor);
 
     final chestCenter = Offset.lerp(hip, shoulder, 0.56)!;
     canvas.save();
@@ -1084,7 +948,7 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     _bibPainter.paint(canvas, const Offset(-3.0, -3.2));
     canvas.restore();
 
-    canvas.drawCircle(headCenter, 6.2, Paint()..color = Colors.white);
+    canvas.drawCircle(headCenter, 6.2, Paint()..color = headColor);
     canvas.save();
     canvas.translate(headCenter.dx, headCenter.dy);
     canvas.rotate(lean * 0.45);
@@ -1093,13 +957,13 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       math.pi * 0.95,
       math.pi * 1.15,
       true,
-      Paint()..color = AppColors.ink,
+      Paint()..color = shortsColor,
     );
     canvas.drawLine(
       const Offset(4.0, -2.2),
       const Offset(10.5, -1.2),
       Paint()
-        ..color = AppColors.ink
+        ..color = shortsColor
         ..strokeWidth = 2.2
         ..strokeCap = StrokeCap.round,
     );
@@ -1109,15 +973,16 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       canvas,
       hip,
       heroStride,
-      Colors.white,
-      const Color(0xFFFFE066),
+      frontLimbColor,
+      frontShoeColor,
+      shortsColor,
     );
     _drawHeroArm(
       canvas,
       shoulder,
       heroStride + math.pi,
-      Colors.white,
-      const Color(0xFFFFE066),
+      frontLimbColor,
+      frontShoeColor,
     );
   }
 
@@ -1127,6 +992,7 @@ class _EventsRaceStage3DPainter extends CustomPainter {
     double p,
     Color limbColor,
     Color shoeColor,
+    Color shortsColor,
   ) {
     const thighLen = 16.0;
     const shinLen = 16.0;
@@ -1161,7 +1027,7 @@ class _EventsRaceStage3DPainter extends CustomPainter {
       hip,
       shortEnd,
       Paint()
-        ..color = AppColors.ink
+        ..color = shortsColor
         ..strokeWidth = 6.2
         ..strokeCap = StrokeCap.round,
     );

@@ -299,9 +299,11 @@ void main() {
         (widget) =>
             widget is Text &&
             (widget.data == 'Pendaftaran dibuka' ||
-                widget.data == 'Registration open'),
+                widget.data == 'Registration open' ||
+                widget.data == 'Event tersedia untuk diikuti' ||
+                widget.data == 'Events available to join'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
 
@@ -370,9 +372,11 @@ void main() {
         (widget) =>
             widget is Text &&
             (widget.data == 'Tidak ada pendaftaran terbuka' ||
-                widget.data == 'No registrations open'),
+                widget.data == 'No registrations open' ||
+                widget.data == 'Pendaftaran dibuka' ||
+                widget.data == 'Registration open'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
 
