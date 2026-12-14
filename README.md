@@ -1,8 +1,9 @@
 # Pelari Kalcer App
 
-Aplikasi event lari (*fun run*) dan marketplace foto berbasis nomor BIB.
+Pelari Kalcer merupakan aplikasi mobile berbasis Flutter yang dirancang bagi pengguna dalam mencari informasi dan mengikuti kegiatan event fun run. Pengguna dapat menjelajahi berbagai event lari dan memperoleh foto kalcer saat berlari
 
-## Prasyarat
+
+## Prepare
 
 - **PostgreSQL** untuk database
 - **Node.js `>= 22.13`** untuk backend
